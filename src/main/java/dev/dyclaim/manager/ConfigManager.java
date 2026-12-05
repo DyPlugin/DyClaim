@@ -48,9 +48,10 @@ public class ConfigManager {
 
     private int confirmationTimeout;
 
-    private boolean useActionbar;
-    private boolean showEnter;
-    private boolean showLeave;
+    // Volatile and read without the lock: movement notices read them on every chunk crossing.
+    private volatile boolean useActionbar;
+    private volatile boolean showEnter;
+    private volatile boolean showLeave;
 
     private List<String> blacklistedWorlds;
     private volatile java.util.Set<String> blacklistedLookup=java.util.Set.of();
@@ -157,6 +158,13 @@ public class ConfigManager {
         if(!"sink".equals(config.getString("market.tax-destination")))throw new IllegalArgumentException("Only tax-destination: sink is supported");
         if(config.getInt("ownership.max-coowners")!=1)throw new IllegalArgumentException("max-coowners must be 1");
         if(config.getInt("names.maximum-length")<1||config.getInt("names.maximum-length")>64)throw new IllegalArgumentException("names.maximum-length");
+        if(config.getLong("claim.playtime-bonus.hours-per-claim",5)<1||config.getLong("claim.playtime-bonus.hours-per-claim",5)>100000)throw new IllegalArgumentException("claim.playtime-bonus.hours-per-claim");
+        if(config.getInt("claim.playtime-bonus.maximum-bonus",10)<0||config.getInt("claim.playtime-bonus.maximum-bonus",10)>100000)throw new IllegalArgumentException("claim.playtime-bonus.maximum-bonus");
+        if(config.getInt("claim-map.radius",4)<1||config.getInt("claim-map.radius",4)>10)throw new IllegalArgumentException("claim-map.radius");
+        if(!java.util.Set.of("chat","actionbar").contains(config.getString("protection-messages.display","chat").toLowerCase(java.util.Locale.ROOT)))throw new IllegalArgumentException("protection-messages.display");
+        if(config.getLong("protection-messages.cooldown-ms",0)<0||config.getLong("protection-messages.cooldown-ms",0)>600000)throw new IllegalArgumentException("protection-messages.cooldown-ms");
+        for(String key:List.of("notification.sounds.enter","notification.sounds.leave"))Sound.valueOf(config.getString(key,"BLOCK_NOTE_BLOCK_PLING").trim().toUpperCase(java.util.Locale.ROOT));
+        for(String key:List.of("notification.sounds.volume","notification.sounds.pitch")){double value=config.getDouble(key,1);if(!Double.isFinite(value)||value<0||value>4)throw new IllegalArgumentException(key);}
         if(config.getInt("claim-fly.fall-protection-seconds",10)<0||config.getInt("claim-fly.fall-protection-seconds",10)>300)throw new IllegalArgumentException("claim-fly.fall-protection-seconds");
         Particle.valueOf(config.getString("visualization.particle"));
         if(!Material.valueOf(config.getString("visualization.bedrock-block")).isBlock())throw new IllegalArgumentException("visualization.bedrock-block");
@@ -293,15 +301,15 @@ public class ConfigManager {
         return blacklistedLookup.contains(worldName);
     }
 
-    public synchronized boolean isUseActionbar() {
+    public boolean isUseActionbar() {
         return useActionbar;
     }
 
-    public synchronized boolean isShowEnter() {
+    public boolean isShowEnter() {
         return showEnter;
     }
 
-    public synchronized boolean isShowLeave() {
+    public boolean isShowLeave() {
         return showLeave;
     }
 

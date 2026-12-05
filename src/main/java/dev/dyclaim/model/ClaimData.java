@@ -21,15 +21,16 @@ public class ClaimData {
     private volatile int chunkZ;
     private long claimedAt;
 
-    private Boolean pvpDisabled;
-    private Boolean explosionDisabled;
-    private Boolean mobSpawnDisabled;
+    // Volatile: claim choices, settings and visitor bans are read on protection and movement events without the lock.
+    private volatile Boolean pvpDisabled;
+    private volatile Boolean explosionDisabled;
+    private volatile Boolean mobSpawnDisabled;
     private List<UUID> trustedPlayers;
     private UUID id;
     private volatile UUID coowner;
     private String name;
     private volatile Map<UUID, TrustGrant> trustGrants;
-    private Map<String, Boolean> settings;
+    private volatile Map<String, Boolean> settings;
     private volatile Map<String, TrustGrant> clanGrants;
     private Double paidPrice;
     private Double refundBasis;
@@ -38,7 +39,7 @@ public class ClaimData {
     private Double spawnX, spawnY, spawnZ;
     private Float spawnYaw, spawnPitch;
     private String greeting;
-    private Map<UUID, Long> visitorBans;
+    private volatile Map<UUID, Long> visitorBans;
 
     public ClaimData() {
     }
@@ -256,13 +257,23 @@ public class ClaimData {
         return Set.copyOf(grant.permissions);
     }
     public synchronized void grant(UUID uuid, long expiry) { getTrustedPlayers().remove(uuid); putGrant(uuid, new TrustGrant(expiry)); touch(); }
-    public synchronized Map<String, Boolean> getSettings() { if (settings == null) settings = new HashMap<>(); return settings; }
-    public synchronized Boolean getChoice(String key) {
-        return switch (key) { case "pvp" -> pvpDisabled == null ? null : !pvpDisabled; case "explosions" -> explosionDisabled == null ? null : !explosionDisabled;
-            case "mob-spawning" -> mobSpawnDisabled == null ? null : !mobSpawnDisabled; default -> getSettings().get(key); };
+    /** The published settings map; replaced, never changed, by {@link #setChoice}. Callers only read it. */
+    public Map<String, Boolean> getSettings() { Map<String, Boolean> map = settings; return map != null ? map : emptySettings(); }
+    private synchronized Map<String, Boolean> emptySettings() { if (settings == null) settings = new HashMap<>(); return settings; }
+    /** Lock-free: the three legacy choices are volatile and the settings map is copy-on-write. */
+    public Boolean getChoice(String key) {
+        return switch (key) {
+            case "pvp" -> { Boolean disabled = pvpDisabled; yield disabled == null ? null : !disabled; }
+            case "explosions" -> { Boolean disabled = explosionDisabled; yield disabled == null ? null : !disabled; }
+            case "mob-spawning" -> { Boolean disabled = mobSpawnDisabled; yield disabled == null ? null : !disabled; }
+            default -> { Map<String, Boolean> map = settings; yield map == null ? null : map.get(key); }
+        };
     }
     public synchronized void setChoice(String key, boolean value) {
-        switch (key) { case "pvp" -> pvpDisabled = !value; case "explosions" -> explosionDisabled = !value; case "mob-spawning" -> mobSpawnDisabled = !value; default -> getSettings().put(key, value); }
+        switch (key) {
+            case "pvp" -> pvpDisabled = !value; case "explosions" -> explosionDisabled = !value; case "mob-spawning" -> mobSpawnDisabled = !value;
+            default -> { Map<String, Boolean> next = new HashMap<>(getSettings()); next.put(key, value); settings = next; }
+        }
         touch();
     }
     public synchronized void inheritChoices() { pvpDisabled = null; explosionDisabled = null; mobSpawnDisabled = null; }
@@ -306,13 +317,32 @@ public class ClaimData {
     public synchronized String getGreeting() { return greeting; }
     public synchronized void setGreeting(String value) { greeting = value; touch(); }
     /** Visitor bans keyed by player; 0 means permanent, otherwise the expiry time in milliseconds. */
-    public synchronized Map<UUID, Long> getVisitorBans() { if (visitorBans == null) visitorBans = new HashMap<>(); return visitorBans; }
-    public synchronized boolean isVisitorBanned(UUID uuid) {
-        Long expiry = getVisitorBans().get(uuid);
+    /** The published visitor ban map; replaced, never changed, by the writers in this class. Callers only read it. */
+    public Map<UUID, Long> getVisitorBans() { Map<UUID, Long> map = visitorBans; return map != null ? map : emptyBans(); }
+    private synchronized Map<UUID, Long> emptyBans() { if (visitorBans == null) visitorBans = new HashMap<>(); return visitorBans; }
+    /** Lock-free; movement checks call this for every step inside a claim. */
+    public boolean isVisitorBanned(UUID uuid) {
+        Map<UUID, Long> map = visitorBans;
+        if (map == null || map.isEmpty()) return false;
+        Long expiry = map.get(uuid);
         return expiry != null && (expiry == 0 || expiry > System.currentTimeMillis());
     }
-    public synchronized void banVisitor(UUID uuid, long expiry) { getVisitorBans().put(uuid, expiry); touch(); }
-    public synchronized boolean unbanVisitor(UUID uuid) { boolean removed = getVisitorBans().remove(uuid) != null; if (removed) touch(); return removed; }
+    /** Bans that have not expired yet. */
+    public int activeVisitorBans() {
+        long now = System.currentTimeMillis(); int count = 0;
+        for (long expiry : getVisitorBans().values()) if (expiry == 0 || expiry > now) count++;
+        return count;
+    }
+    /** Adds or replaces a ban and drops bans that have already expired, so they never fill the claim's ban limit. */
+    public synchronized void banVisitor(UUID uuid, long expiry) {
+        long now = System.currentTimeMillis(); Map<UUID, Long> next = new HashMap<>();
+        getVisitorBans().forEach((key, until) -> { if (until == 0 || until > now) next.put(key, until); });
+        next.put(uuid, expiry); visitorBans = next; touch();
+    }
+    public synchronized boolean unbanVisitor(UUID uuid) {
+        if (!getVisitorBans().containsKey(uuid)) return false;
+        Map<UUID, Long> next = new HashMap<>(visitorBans); next.remove(uuid); visitorBans = next; touch(); return true;
+    }
 
     public synchronized String getChunkKey() {
         return world + ":" + chunkX + ":" + chunkZ;

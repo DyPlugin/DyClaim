@@ -1,0 +1,72 @@
+# Texts shipped by earlier DyClaim versions. A server file still holding one of
+# these exact texts receives the current default; edited texts are never replaced.
+'info-header':
+- '&7&m----------&r {prefix} &eInfo del claim &7&m----------'
+'info-owner':
+- '&eDueño: &f{owner}'
+'info-chunk':
+- '&eChunk: &f{chunk}'
+'info-world':
+- '&eMundo: &f{world}'
+'info-date':
+- '&eReclamado el: &f{date}'
+'info-pvp':
+- '&ePvP: {status}'
+'info-explosion':
+- '&eExplosiones: {status}'
+'info-mob':
+- '&eAparición de mobs: {status}'
+'info-trusted':
+- '&eJugadores de confianza: &f{trusted}'
+'info-footer':
+- '&7&m---------------------------------'
+'list-header':
+- '&7&m----------&r {prefix} &eTus claims &7&m----------'
+'list-footer':
+- '&eTotal: &f{count}/{max}'
+'actionbar-enter':
+- '&7Claim: &a{owner} &7| &cPvP: {pvp}'
+'trust-list-entry':
+- '&7- &f{player}'
+'help-header':
+- '&7&m----------&r {prefix} &eAyuda &7&m----------'
+'help-footer':
+- '&7&m---------------------------------'
+'admin-help-header':
+- '&7&m----------&r {prefix} &eAyuda de admin &7&m----------'
+'admin-help-footer':
+- '&7&m---------------------------------'
+'claim-coowner':
+- '&eCopropietario: {player}'
+'claim-market':
+- '&eEn venta: {price}'
+'trust-list-clan':
+- '&7- &eClan: &f{clan}'
+'trust-list-group':
+- '&7- &eGrupo: &f{group}'
+'info-name':
+- '&eNombre: &f{name}'
+'info-setting':
+- '&e{setting}: {status}'
+'info-setting-locked':
+- '&7{setting} está bloqueado por el servidor.'
+'info-custom-spawn':
+- '&ePunto de teletransporte: &aFijado'
+'info-access':
+- '&7Tu acceso: &f{role} &7| &f{rights}'
+'info-access-expiry':
+- '&7Tu confianza termina en: &f{remaining}'
+'help-page':
+- '&7Página &e{page}&7/&e{pages}'
+'help-page-next':
+- '&7Página &e{page}&7/&e{pages} &8| &7Siguiente: &e{command}'
+'info-greeting':
+- '&eMensaje: &f{message}'
+'info-visitor-bans':
+- '&eJugadores vetados: &f{count}'
+'visitor-ban-list-entry':
+- '&7- &f{player} &7| Hasta: &f{expiry}'
+'actionbar-enter-named':
+- '&7Claim: &e{name} &7({owner}) &7| &cPvP: {pvp}'
+'title-enter-subtitle':
+- '&7Claim de {owner} &8| &7PvP: {pvp}'

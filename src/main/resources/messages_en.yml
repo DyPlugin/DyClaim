@@ -28,22 +28,22 @@ confirm-deny: "&c&l[Cancel]"
 confirm-expired: "&cThe confirmation expired. Run the command again if you still want to do it."
 confirm-none: "&cYou have nothing waiting for confirmation."
 
-info-header: "&7&m----------&r {prefix} &eClaim Info &7&m----------"
-info-owner: "&eOwner: &f{owner}"
-info-chunk: "&eChunk: &f{chunk}"
-info-world: "&eWorld: &f{world}"
-info-date: "&eClaimed on: &f{date}"
-info-pvp: "&ePvP: {status}"
-info-explosion: "&eExplosions: {status}"
-info-mob: "&eMob spawning: {status}"
-info-trusted: "&eTrusted players: &f{trusted}"
+info-header: "&8&m        &r {prefix}&8» &fClaim Info &8&m        "
+info-owner: "&7Owner &8» &f{owner}"
+info-chunk: "&7Chunk &8» &f{chunk}"
+info-world: "&7World &8» &f{world}"
+info-date: "&7Claimed on &8» &f{date}"
+info-pvp: "&7PvP &8» {status}"
+info-explosion: "&7Explosions &8» {status}"
+info-mob: "&7Mob spawning &8» {status}"
+info-trusted: "&7Trusted players &8» &f{trusted}"
 info-not-claimed: "&eThis chunk is not claimed."
-info-footer: "&7&m---------------------------------"
+info-footer: "&8&m                                             "
 
-list-header: "&7&m----------&r {prefix} &eYour Claims &7&m----------"
+list-header: "&8&m        &r {prefix}&8» &fYour Claims &8&m        "
 list-entry: "&7{number}. &e{world} &7| &fX:{x} Z:{z} &7| &f{date}"
 list-empty: "&eYou don't have any claims yet. Stand in a chunk and type &6/claim&e."
-list-footer: "&eTotal: &f{count}/{max}"
+list-footer: "&7Total &8» &f{count}&8/&f{max}"
 
 see-showing: "&aShowing chunk borders for &e{duration} seconds&a."
 see-already: "&cChunk borders are already being shown."
@@ -57,7 +57,7 @@ protection-leave: "&7[You left the claim]"
 protection-piston: "&cPistons can't move blocks into or out of claimed land."
 protection-entity: "&cYou can't do that in this claim."
 
-actionbar-enter: "&7Claim: &a{owner} &7| &cPvP: {pvp}"
+actionbar-enter: "&7Claim &8» &a{owner} &8• &7PvP: {pvp}"
 actionbar-leave: "&7You left the claimed area."
 
 trust-added: "&a{player} is now trusted in this claim."
@@ -66,7 +66,7 @@ trust-already: "&e{player} is already trusted in this claim."
 trust-not-found: "&e{player} isn't trusted in this claim."
 trust-self: "&cYou can't trust yourself."
 trust-list-header: "&eTrusted players in this claim:"
-trust-list-entry: "&7- &f{player}"
+trust-list-entry: "&8 • &f{player}"
 trust-list-empty: "&eNo one is trusted in this claim yet."
 trust-usage: "&cUsage: &e/claim trust <player> [duration]"
 untrust-usage: "&cUsage: &e/claim untrust <player>"
@@ -117,7 +117,7 @@ toggle-mob-enabled: "&aMob spawning is now &aON &ain this claim. &7({chunk})"
 toggle-mob-disabled: "&aMob spawning is now &cOFF &ain this claim. &7({chunk})"
 
 # Help text changes the display only; command aliases are defined by the plugin.
-help-header: "&7&m----------&r {prefix} &eHelp &7&m----------"
+help-header: "&8&m        &r {prefix}&8» &fHelp &8&m        "
 help-claim: "&6/claim &7- Claim the chunk you're standing in"
 help-sell: "&6/claim sell &7- Sell this claim for a refund"
 help-unclaim: "&6/unclaim &7- Give up this claim"
@@ -133,9 +133,9 @@ help-untrust: "&6/claim untrust <player> &7- Remove a trusted player"
 help-trustlist: "&6/claim trustlist &7- See who is trusted here"
 help-admin: "&6/claim admin &7- Admin commands"
 help-tp: "&6/claim tp <number|name> &7- Teleport to one of your claims"
-help-footer: "&7&m---------------------------------"
+help-footer: "&8&m                                             "
 
-admin-help-header: "&7&m----------&r {prefix} &eAdmin Help &7&m----------"
+admin-help-header: "&8&m        &r {prefix}&8» &fAdmin Help &8&m        "
 admin-help-toggle: "&6/claim admin enable/disable &7- Turn claiming on or off for everyone"
 admin-help-delete: "&6/claim admin delete <player> [all] &7- Delete this claim or all of a player's claims"
 admin-help-give: "&6/claim admin give <player> &7- Give the chunk you're in to a player"
@@ -152,7 +152,7 @@ admin-help-pricediff: "&6/claim admin pricediff [old price] &7- Refund owners af
 admin-help-lang: "&6/claim admin lang <auto/en/tr/de/es/ru> &7- Set the language for everyone"
 admin-help-blacklist: "&6/claim admin blacklist add/remove <world> &7- Block or allow claiming in a world"
 admin-help-reload: "&6/claim admin reload &7- Reload the config and messages"
-admin-help-footer: "&7&m---------------------------------"
+admin-help-footer: "&8&m                                             "
 
 tp-warmup: "&eTeleporting in &6{seconds} seconds&e. Don't move!"
 tp-success: "&aTeleported to your claim."
@@ -205,19 +205,19 @@ bypass-disabled: '&aProtection bypass is off.'
 name-duplicate: '&cYou already have a claim with that name.'
 tp-unsafe: '&cNo safe spot to teleport to was found in this claim.'
 claim-summary: '&e{name} | {chunk} | Owner: {owner} | ID: {id}'
-claim-coowner: '&eCo-owner: {player}'
+claim-coowner: "&7Co-owner &8» &f{player}"
 claim-setting: '&7{setting}: {value} | locked: {locked}'
-claim-market: '&eFor sale: {price}'
+claim-market: "&7For sale &8» &6{price}"
 claim-private: '&7Trusted entries: {trust} | Custom spawn: {spawn}'
 list-page: '&eClaims - page {page}/{pages}'
 list-named-entry: '&7{number}. &e{name} &7| &e{world} &7| &fX:{x} Z:{z} &7| &f{date}'
 trust-list-details: "&7  Access: &f{rights} &7| Until: &f{expiry}"
-trust-list-clan: "&7- &eClan: &f{clan}"
-trust-list-group: "&7- &eGroup: &f{group}"
-info-name: "&eName: &f{name}"
-info-setting: "&e{setting}: {status}"
-info-setting-locked: "&7{setting} is locked by the server."
-info-custom-spawn: "&eTeleport point: &aSet"
+trust-list-clan: "&8 • &eClan: &f{clan}"
+trust-list-group: "&8 • &eGroup: &f{group}"
+info-name: "&7Name &8» &f{name}"
+info-setting: "&7{setting} &8» {status}"
+info-setting-locked: "&8  - &7{setting} is locked by the server."
+info-custom-spawn: "&7Teleport point &8» &aSet"
 transactions-empty: "&eThere are no unfinished payments."
 transactions-header: "&eUnfinished payments:"
 transactions-entry: "&7- &f{id} &7| &e{chunk} &7| &f{stage}"
@@ -279,8 +279,8 @@ setting-mob-explosions: 'Mob explosions'
 help-list-filters: '&6/claim list [page] [name <text>] [world <world>] [sale <all|listed|unlisted>] &7- Search your claims'
 list-no-matches: '&7None of your claims match those filters.'
 list-filtered: '&7Showing &f{count}&7 of &f{total}&7 claims. Use these numbers with /claim tp.'
-info-access: '&7Your access: &f{role} &7| &f{rights}'
-info-access-expiry: '&7Your trust ends in: &f{remaining}'
+info-access: "&7Your access &8» &f{role} &8• &f{rights}"
+info-access-expiry: "&7Your trust ends in &8» &f{remaining}"
 access-role-owner: 'Owner'
 access-role-coowner: 'Co-owner'
 access-role-bypass: 'Admin bypass'
@@ -299,8 +299,8 @@ diagnose-unavailable: 'Unavailable'
 diagnose-disabled: 'Off'
 
 # Help pages and command shortcuts. {command} is the exact command for the next page.
-help-page: '&7Page &e{page}&7/&e{pages}'
-help-page-next: '&7Page &e{page}&7/&e{pages} &8| &7Next page: &e{command}'
+help-page: "&7Page &f{page}&8/&f{pages}"
+help-page-next: "&7Page &f{page}&8/&f{pages} &8» &7Next page: &e{command}"
 help-dyc: '&6/dyc &7- Short for /claim, for example /dyc list'
 help-cltp: '&6/cltp <number|name> &7- Short for /claim tp'
 admin-help-dyca: '&6/dyca <command> &7- Short for /claim admin, for example /dyca reload'
@@ -318,8 +318,8 @@ message-set: '&aVisitors will see this message when they enter the claim.'
 message-cleared: '&aThe claim message was removed.'
 message-invalid: '&cThe message must be 1-{max} characters, without special characters. Colour codes work only if the server allows them.'
 claim-greeting: '&7[{owner}] &f{message}'
-info-greeting: '&eMessage: &f{message}'
-info-visitor-bans: '&eBanned players: &f{count}'
+info-greeting: "&7Message &8» &f{message}"
+info-visitor-bans: "&7Banned players &8» &f{count}"
 visitor-ban-usage: '&cUsage: &e/claim ban <player> [30m|2h|7d|permanent]'
 visitor-unban-usage: '&cUsage: &e/claim unban <player>'
 visitor-ban-self: '&cYou can''t ban yourself or a claim owner.'
@@ -331,7 +331,7 @@ visitor-ban-entry: '&cYou are banned from {owner}''s claim.'
 visitor-ban-not-found: '&e{player} isn''t banned from this claim.'
 visitor-unbanned: '&a{player} can enter this claim again.'
 visitor-ban-list-header: '&ePlayers banned from this claim:'
-visitor-ban-list-entry: '&7- &f{player} &7| Until: &f{expiry}'
+visitor-ban-list-entry: "&8 • &f{player} &7| Until: &f{expiry}"
 visitor-ban-list-empty: '&eNo one is banned from this claim.'
 import-usage: '&cUsage: &e/dyclaim admin import <griefprevention|claimchunk> [confirm]'
 import-unavailable: '&c{source} is not installed or not enabled, so there is nothing to import.'
@@ -348,11 +348,11 @@ help-fly: "&6/claim fly [on|off] &7- Fly inside your own claims"
 help-notices: "&6/claim notices [on|off] &7- Show or hide claim entry and exit notices"
 setting-fire-spread: 'Fire spread'
 setting-visitor-entry: 'Visitor entry'
-actionbar-enter-named: "&7Claim: &e{name} &7({owner}) &7| &cPvP: {pvp}"
+actionbar-enter-named: "&7Claim &8» &e{name} &7({owner}) &8• &7PvP: {pvp}"
 protection-enter-named: "&7[You entered {name}, {owner}'s claim]"
 title-enter: '&a{owner}'
 title-enter-named: '&e{name}'
-title-enter-subtitle: '&7Claim of {owner} &8| &7PvP: {pvp}'
+title-enter-subtitle: "&7Claim of {owner} &8• &7PvP: {pvp}"
 notices-usage: '&cUsage: &e/claim notices [on|off]'
 notices-enabled: '&aClaim entry and exit notices are shown again.'
 notices-disabled: '&eClaim entry and exit notices are now hidden. Use &6/claim notices &eto show them again.'
@@ -362,3 +362,28 @@ fly-disabled: '&eClaim flight is off.'
 fly-not-here: '&cYou can only fly inside your own claims or claims you can build in.'
 fly-left: '&eYou left the claim, so your flight stopped. It comes back when you return.'
 visitor-entry-closed: '&c{owner}''s claim is closed to visitors.'
+
+# Claim map, trust in all claims, pet protection and playtime bonus (1.4.0).
+notice-pvp-on: "&cON"
+notice-pvp-off: "&aOFF"
+protection-pet: "&cThat pet belongs to another player."
+help-trustall: "&6/claim trustall <player> [duration] &7- Trust a player in every claim you manage"
+help-untrustall: "&6/claim untrustall <player> &7- Remove a player's trust from all your claims"
+help-map: "&6/claim map &7- Show a map of the claims around you"
+trust-all-usage: "&cUsage: &e/claim trustall <player> [duration]"
+untrust-all-usage: "&cUsage: &e/claim untrustall <player>"
+trust-all-added: "&a{player} is now trusted in &f{count} &aof your claims."
+trust-all-removed: "&e{player} is no longer trusted in &f{count} &eof your claims."
+trust-all-none: "&eYou don't manage any claims that could be changed."
+map-header: "&8&m      &r {prefix}&8» &fClaim map &7{world} &8(&7{x}, {z}&8) &8» &7North is up"
+map-legend: "&f&l■ &7You  &a■ &7Yours  &b■ &7Trusted  &c■ &7Other  &6■ &7For sale  &d■ &7Server"
+map-here: "&7You are in &f{name} &8» &7owner &f{owner}"
+list-playtime-bonus: "&7Playtime bonus &8» &a+{bonus} &7claims &8• &7next in &f{hours}h"
+list-playtime-bonus-max: "&7Playtime bonus &8» &a+{bonus} &7claims &8• &7maximum reached"
+map-symbol-you: "&f&l■"
+map-symbol-own: "&a■"
+map-symbol-trusted: "&b■"
+map-symbol-other: "&c■"
+map-symbol-server: "&d■"
+map-symbol-sale: "&6■"
+map-symbol-wild: "&8■"

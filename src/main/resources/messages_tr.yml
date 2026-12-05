@@ -29,22 +29,22 @@ confirm-deny: "&c&l[İptal]"
 confirm-expired: "&cOnay süresi doldu. Hâlâ istiyorsanız komutu yeniden yazın."
 confirm-none: "&cOnay bekleyen bir işleminiz yok."
 
-info-header: "&7&m----------&r {prefix} &eClaim Bilgisi &7&m----------"
-info-owner: "&eSahibi: &f{owner}"
-info-chunk: "&eChunk: &f{chunk}"
-info-world: "&eDünya: &f{world}"
-info-date: "&eAlınma tarihi: &f{date}"
-info-pvp: "&ePvP: {status}"
-info-explosion: "&ePatlamalar: {status}"
-info-mob: "&eMob doğması: {status}"
-info-trusted: "&eGüvenilen oyuncular: &f{trusted}"
+info-header: "&8&m        &r {prefix}&8» &fClaim Bilgisi &8&m        "
+info-owner: "&7Sahibi &8» &f{owner}"
+info-chunk: "&7Chunk &8» &f{chunk}"
+info-world: "&7Dünya &8» &f{world}"
+info-date: "&7Alınma tarihi &8» &f{date}"
+info-pvp: "&7PvP &8» {status}"
+info-explosion: "&7Patlamalar &8» {status}"
+info-mob: "&7Mob doğması &8» {status}"
+info-trusted: "&7Güvenilen oyuncular &8» &f{trusted}"
 info-not-claimed: "&eBu chunk claim edilmemiş."
-info-footer: "&7&m---------------------------------"
+info-footer: "&8&m                                             "
 
-list-header: "&7&m----------&r {prefix} &eClaim'leriniz &7&m----------"
+list-header: "&8&m        &r {prefix}&8» &fClaim'leriniz &8&m        "
 list-entry: "&7{number}. &e{world} &7| &fX:{x} Z:{z} &7| &f{date}"
 list-empty: "&eHenüz hiç claim'iniz yok. Bir chunk'ta durup &6/claim &eyazın."
-list-footer: "&eToplam: &f{count}/{max}"
+list-footer: "&7Toplam &8» &f{count}&8/&f{max}"
 
 see-showing: "&aChunk sınırları &e{duration} saniye &aboyunca gösteriliyor."
 see-already: "&cChunk sınırları zaten gösteriliyor."
@@ -58,7 +58,7 @@ protection-leave: "&7[Claim'den çıktınız]"
 protection-piston: "&cPistonlar claim'li araziye blok itemez veya oradan blok çekemez."
 protection-entity: "&cBu claim'de bunu yapamazsınız."
 
-actionbar-enter: "&7Claim: &a{owner} &7| &cPvP: {pvp}"
+actionbar-enter: "&7Claim &8» &a{owner} &8• &7PvP: {pvp}"
 actionbar-leave: "&7Claim'li alandan çıktınız."
 
 trust-added: "&a{player} artık bu claim'de güvenilen oyuncu."
@@ -67,7 +67,7 @@ trust-already: "&e{player} zaten bu claim'de güvenilen oyuncu."
 trust-not-found: "&e{player} bu claim'de güvenilen oyuncu değil."
 trust-self: "&cKendinizi güvenilenlere ekleyemezsiniz."
 trust-list-header: "&eBu claim'deki güvenilen oyuncular:"
-trust-list-entry: "&7- &f{player}"
+trust-list-entry: "&8 • &f{player}"
 trust-list-empty: "&eBu claim'de henüz güvenilen oyuncu yok."
 trust-usage: "&cKullanım: &e/claim güven <oyuncu> [süre]"
 untrust-usage: "&cKullanım: &e/claim güvensil <oyuncu>"
@@ -118,7 +118,7 @@ toggle-mob-enabled: "&aBu claim'de mob doğması artık &aAÇIK&a. &7({chunk})"
 toggle-mob-disabled: "&aBu claim'de mob doğması artık &cKAPALI&a. &7({chunk})"
 
 # Yardım metinlerini değiştirmek komutları değiştirmez; komut adlarını eklenti belirler.
-help-header: "&7&m----------&r {prefix} &eYardım &7&m----------"
+help-header: "&8&m        &r {prefix}&8» &fYardım &8&m        "
 help-claim: "&6/claim &7- Bulunduğunuz chunk'ı claim edin"
 help-sell: "&6/claim sat &7- Bu claim'i satıp paranızı geri alın"
 help-unclaim: "&6/unclaim &7- Bu claim'i bırakın"
@@ -134,9 +134,9 @@ help-untrust: "&6/claim güvensil <oyuncu> &7- Güvenilen oyuncuyu çıkarın"
 help-trustlist: "&6/claim güvenliste &7- Burada kimlere güvendiğinizi görün"
 help-admin: "&6/claim admin &7- Yönetici komutları"
 help-tp: "&6/claim ışınlan <numara|isim> &7- Claim'lerinizden birine ışınlanın"
-help-footer: "&7&m---------------------------------"
+help-footer: "&8&m                                             "
 
-admin-help-header: "&7&m----------&r {prefix} &eYönetici Yardımı &7&m----------"
+admin-help-header: "&8&m        &r {prefix}&8» &fYönetici Yardımı &8&m        "
 admin-help-toggle: "&6/claim admin aç/kapat &7- Herkes için claim almayı açın veya kapatın"
 admin-help-delete: "&6/claim admin sil <oyuncu> [tümü] &7- Bu claim'i ya da oyuncunun tüm claim'lerini silin"
 admin-help-give: "&6/claim admin ver <oyuncu> &7- Bulunduğunuz chunk'ı bir oyuncuya verin"
@@ -153,7 +153,7 @@ admin-help-pricediff: "&6/claim admin farkver [eski fiyat] &7- Fiyat düşünce 
 admin-help-lang: "&6/claim admin dil <otomatik/en/tr/de/es/ru> &7- Herkes için dili ayarlayın"
 admin-help-blacklist: "&6/claim admin karaliste ekle/çıkar <dünya> &7- Bir dünyada claim almayı engelleyin veya açın"
 admin-help-reload: "&6/claim admin yenile &7- Ayarları ve mesajları yeniden yükleyin"
-admin-help-footer: "&7&m---------------------------------"
+admin-help-footer: "&8&m                                             "
 
 tp-warmup: "&6{seconds} saniye &eiçinde ışınlanacaksınız. Kıpırdamayın!"
 tp-success: "&aClaim'inize ışınlandınız."
@@ -206,19 +206,19 @@ bypass-disabled: '&aKoruma atlama kapalı.'
 name-duplicate: '&cBu isimde zaten bir claim''iniz var.'
 tp-unsafe: '&cBu claim''de ışınlanmak için güvenli bir yer bulunamadı.'
 claim-summary: '&e{name} | {chunk} | Sahibi: {owner} | Kimlik: {id}'
-claim-coowner: '&eOrtak sahip: {player}'
+claim-coowner: "&7Ortak sahip &8» &f{player}"
 claim-setting: '&7{setting}: {value} | kilitli: {locked}'
-claim-market: '&eSatış fiyatı: {price}'
+claim-market: "&7Satış fiyatı &8» &6{price}"
 claim-private: '&7Güvenilen kayıtları: {trust} | Özel ışınlanma noktası: {spawn}'
 list-page: '&eClaim''ler - sayfa {page}/{pages}'
 list-named-entry: '&7{number}. &e{name} &7| &e{world} &7| &fX:{x} Z:{z} &7| &f{date}'
 trust-list-details: "&7  İzinler: &f{rights} &7| Bitiş: &f{expiry}"
-trust-list-clan: "&7- &eKlan: &f{clan}"
-trust-list-group: "&7- &eGrup: &f{group}"
-info-name: "&eİsim: &f{name}"
-info-setting: "&e{setting}: {status}"
-info-setting-locked: "&7{setting} ayarı sunucu tarafından kilitlenmiş."
-info-custom-spawn: "&eIşınlanma noktası: &aAyarlandı"
+trust-list-clan: "&8 • &eKlan: &f{clan}"
+trust-list-group: "&8 • &eGrup: &f{group}"
+info-name: "&7İsim &8» &f{name}"
+info-setting: "&7{setting} &8» {status}"
+info-setting-locked: "&8  - &7{setting} ayarı sunucu tarafından kilitlenmiş."
+info-custom-spawn: "&7Işınlanma noktası &8» &aAyarlandı"
 transactions-empty: "&eTamamlanmamış ödeme yok."
 transactions-header: "&eTamamlanmamış ödemeler:"
 transactions-entry: "&7- &f{id} &7| &e{chunk} &7| &f{stage}"
@@ -280,8 +280,8 @@ setting-mob-explosions: 'Mob patlamaları'
 help-list-filters: '&6/claim liste [sayfa] [isim <metin>] [dünya <dünya>] [satış <tümü|satışta|satışta-değil>] &7- Claim''lerinizde arama yapın'
 list-no-matches: '&7Bu filtrelere uyan bir claim''iniz yok.'
 list-filtered: '&7Toplam &f{total}&7 claim''den &f{count}&7 tanesi gösteriliyor. Bu numaraları /claim ışınlan ile kullanabilirsiniz.'
-info-access: '&7Erişiminiz: &f{role} &7| &f{rights}'
-info-access-expiry: '&7Güven izninizin bitmesine kalan: &f{remaining}'
+info-access: "&7Erişiminiz &8» &f{role} &8• &f{rights}"
+info-access-expiry: "&7Güven izninizin bitmesine kalan &8» &f{remaining}"
 access-role-owner: 'Sahip'
 access-role-coowner: 'Ortak sahip'
 access-role-bypass: 'Yönetici (koruma atlama)'
@@ -300,8 +300,8 @@ diagnose-unavailable: 'Kullanılamıyor'
 diagnose-disabled: 'Kapalı'
 
 # Yardım sayfaları ve kısa komutlar. {command}, sonraki sayfanın komutudur.
-help-page: '&7Sayfa &e{page}&7/&e{pages}'
-help-page-next: '&7Sayfa &e{page}&7/&e{pages} &8| &7Sonraki sayfa: &e{command}'
+help-page: "&7Sayfa &f{page}&8/&f{pages}"
+help-page-next: "&7Sayfa &f{page}&8/&f{pages} &8» &7Sonraki sayfa: &e{command}"
 help-dyc: '&6/dyc &7- /claim komutunun kısası, örneğin /dyc liste'
 help-cltp: '&6/cltp <numara|isim> &7- /claim ışınlan komutunun kısası'
 admin-help-dyca: '&6/dyca <komut> &7- /claim admin komutunun kısası, örneğin /dyca yenile'
@@ -319,8 +319,8 @@ message-set: '&aZiyaretçiler claim''e girince bu mesajı görecek.'
 message-cleared: '&aClaim mesajı kaldırıldı.'
 message-invalid: '&cMesaj 1-{max} karakter olmalı ve özel karakter içermemeli. Renk kodları yalnızca sunucu izin verirse çalışır.'
 claim-greeting: '&7[{owner}] &f{message}'
-info-greeting: '&eMesaj: &f{message}'
-info-visitor-bans: '&eYasaklı oyuncular: &f{count}'
+info-greeting: "&7Mesaj &8» &f{message}"
+info-visitor-bans: "&7Yasaklı oyuncular &8» &f{count}"
 visitor-ban-usage: '&cKullanım: &e/claim yasakla <oyuncu> [30m|2h|7d|kalıcı]'
 visitor-unban-usage: '&cKullanım: &e/claim yasakkaldır <oyuncu>'
 visitor-ban-self: '&cKendinizi veya bir claim sahibini yasaklayamazsınız.'
@@ -332,7 +332,7 @@ visitor-ban-entry: '&c{owner} adlı oyuncunun claim''ine girmeniz yasak.'
 visitor-ban-not-found: '&e{player} bu claim''den yasaklı değil.'
 visitor-unbanned: '&a{player} artık bu claim''e yeniden girebilir.'
 visitor-ban-list-header: '&eBu claim''den yasaklı oyuncular:'
-visitor-ban-list-entry: '&7- &f{player} &7| Bitiş: &f{expiry}'
+visitor-ban-list-entry: "&8 • &f{player} &7| Bitiş: &f{expiry}"
 visitor-ban-list-empty: '&eBu claim''den yasaklı kimse yok.'
 import-usage: '&cKullanım: &e/dyclaim admin aktar <griefprevention|claimchunk> [onayla]'
 import-unavailable: '&c{source} kurulu veya etkin değil; aktarılacak bir şey yok.'
@@ -349,11 +349,11 @@ help-fly: "&6/claim uç [aç|kapat] &7- Kendi claim'lerinizin içinde uçun"
 help-notices: "&6/claim bildirim [aç|kapat] &7- Claim giriş ve çıkış bildirimlerini gösterin/gizleyin"
 setting-fire-spread: 'Ateş yayılması'
 setting-visitor-entry: 'Ziyaretçi girişi'
-actionbar-enter-named: "&7Claim: &e{name} &7({owner}) &7| &cPvP: {pvp}"
+actionbar-enter-named: "&7Claim &8» &e{name} &7({owner}) &8• &7PvP: {pvp}"
 protection-enter-named: "&7[{owner} adlı oyuncunun {name} claim'ine girdiniz]"
 title-enter: '&a{owner}'
 title-enter-named: '&e{name}'
-title-enter-subtitle: '&7{owner} adlı oyuncunun claim''i &8| &7PvP: {pvp}'
+title-enter-subtitle: "&7{owner} adlı oyuncunun claim'i &8• &7PvP: {pvp}"
 notices-usage: '&cKullanım: &e/claim bildirim [aç|kapat]'
 notices-enabled: '&aClaim giriş ve çıkış bildirimleri yeniden gösteriliyor.'
 notices-disabled: '&eClaim giriş ve çıkış bildirimleri artık gizli. Yeniden göstermek için &6/claim bildirim &eyazın.'
@@ -363,3 +363,28 @@ fly-disabled: '&eClaim uçuşu kapalı.'
 fly-not-here: '&cYalnızca kendi claim''lerinizde veya inşa edebildiğiniz claim''lerde uçabilirsiniz.'
 fly-left: '&eClaim''den çıktığınız için uçuşunuz durdu. Geri döndüğünüzde yeniden açılır.'
 visitor-entry-closed: '&c{owner} adlı oyuncunun claim''i ziyaretçilere kapalı.'
+
+# Claim haritası, tüm claim'lerde güven, evcil hayvan koruması ve oyun süresi bonusu (1.4.0).
+notice-pvp-on: "&cAçık"
+notice-pvp-off: "&aKapalı"
+protection-pet: "&cBu evcil hayvan başka bir oyuncuya ait."
+help-trustall: "&6/claim güvenhepsi <oyuncu> [süre] &7- Bir oyuncuya yönettiğiniz tüm claim'lerde güvenin"
+help-untrustall: "&6/claim güvensilhepsi <oyuncu> &7- Bir oyuncunun güvenini tüm claim'lerinizden kaldırın"
+help-map: "&6/claim harita &7- Çevrenizdeki claim'lerin haritasını gösterin"
+trust-all-usage: "&cKullanım: &e/claim güvenhepsi <oyuncu> [süre]"
+untrust-all-usage: "&cKullanım: &e/claim güvensilhepsi <oyuncu>"
+trust-all-added: "&a{player} artık &f{count} &aclaim'inizde güvenilir."
+trust-all-removed: "&e{player} artık &f{count} &eclaim'inizde güvenilir değil."
+trust-all-none: "&eDeğiştirilebilecek bir claim'iniz yok."
+map-header: "&8&m      &r {prefix}&8» &fClaim haritası &7{world} &8(&7{x}, {z}&8) &8» &7Kuzey yukarıda"
+map-legend: "&f&l■ &7Siz  &a■ &7Sizin  &b■ &7Güvenilen  &c■ &7Başkası  &6■ &7Satılık  &d■ &7Sunucu"
+map-here: "&7Bulunduğunuz yer &f{name} &8» &7sahibi &f{owner}"
+list-playtime-bonus: "&7Oyun süresi bonusu &8» &a+{bonus} &7claim &8• &7sonraki &f{hours} sa &7sonra"
+list-playtime-bonus-max: "&7Oyun süresi bonusu &8» &a+{bonus} &7claim &8• &7en yüksek seviyede"
+map-symbol-you: "&f&l■"
+map-symbol-own: "&a■"
+map-symbol-trusted: "&b■"
+map-symbol-other: "&c■"
+map-symbol-server: "&d■"
+map-symbol-sale: "&6■"
+map-symbol-wild: "&8■"

@@ -37,8 +37,32 @@ public class AcquisitionRules {
             admissions.put(key,admission);return admission;
         }}
     }
-    /** The highest granted dyclaim.limit.&lt;n&gt; replaces the configured total; dyclaim.limit.unlimited removes it. */
+    /**
+     * The highest granted dyclaim.limit.&lt;n&gt; replaces the configured total; dyclaim.limit.unlimited removes it.
+     * Claims earned with claim.playtime-bonus are added to either.
+     */
     public int limit(Player player){
+        int limit=permissionLimit(player);
+        if(limit==Integer.MAX_VALUE)return limit;
+        return (int)Math.min(Integer.MAX_VALUE-1L,(long)limit+playtimeBonus(player).claims());
+    }
+    /** Extra claims earned by play time, and hours still needed for the next one (0 once the maximum is reached). */
+    public record PlaytimeBonus(int claims,long hoursToNext,boolean maxed){}
+    static final PlaytimeBonus NO_BONUS=new PlaytimeBonus(0,0,true);
+    /** claim.playtime-bonus: one extra claim for every hours-per-claim hours played, up to maximum-bonus. */
+    public PlaytimeBonus playtimeBonus(Player player){
+        var values=plugin.getConfigManager().values();
+        if(player==null||!values.getBoolean("claim.playtime-bonus.enabled",false))return NO_BONUS;
+        long perClaim=Math.max(1,values.getLong("claim.playtime-bonus.hours-per-claim",5))*72_000L;
+        int maximum=Math.max(0,values.getInt("claim.playtime-bonus.maximum-bonus",10));
+        long ticks;
+        try{ticks=Math.max(0,player.getStatistic(org.bukkit.Statistic.PLAY_ONE_MINUTE));}catch(RuntimeException|LinkageError unavailable){ticks=0;}
+        int earned=(int)Math.min(maximum,ticks/perClaim);
+        if(earned>=maximum)return new PlaytimeBonus(earned,0,true);
+        long remaining=perClaim*(earned+1)-ticks;
+        return new PlaytimeBonus(earned,Math.max(1,(remaining+71_999)/72_000),false);
+    }
+    private int permissionLimit(Player player){
         var cfg=plugin.getConfigManager();int base=cfg.getMaxClaimsPerPlayer();
         if(player==null||!cfg.values().getBoolean("claim.permission-limits.enabled",true))return base;
         int best=-1;

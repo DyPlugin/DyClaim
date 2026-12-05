@@ -28,22 +28,22 @@ confirm-deny: "&c&l[Отмена]"
 confirm-expired: "&cВремя подтверждения истекло. Повторите команду, если ещё хотите это сделать."
 confirm-none: "&cНет ничего, что ждёт подтверждения."
 
-info-header: "&7&m----------&r {prefix} &eИнформация о привате &7&m----------"
-info-owner: "&eВладелец: &f{owner}"
-info-chunk: "&eЧанк: &f{chunk}"
-info-world: "&eМир: &f{world}"
-info-date: "&eДата привата: &f{date}"
-info-pvp: "&ePvP: {status}"
-info-explosion: "&eВзрывы: {status}"
-info-mob: "&eПоявление мобов: {status}"
-info-trusted: "&eДоверенные игроки: &f{trusted}"
+info-header: "&8&m        &r {prefix}&8» &fИнформация о привате &8&m        "
+info-owner: "&7Владелец &8» &f{owner}"
+info-chunk: "&7Чанк &8» &f{chunk}"
+info-world: "&7Мир &8» &f{world}"
+info-date: "&7Дата привата &8» &f{date}"
+info-pvp: "&7PvP &8» {status}"
+info-explosion: "&7Взрывы &8» {status}"
+info-mob: "&7Появление мобов &8» {status}"
+info-trusted: "&7Доверенные игроки &8» &f{trusted}"
 info-not-claimed: "&eЭтот чанк не приватизирован."
-info-footer: "&7&m---------------------------------"
+info-footer: "&8&m                                             "
 
-list-header: "&7&m----------&r {prefix} &eВаши приваты &7&m----------"
+list-header: "&8&m        &r {prefix}&8» &fВаши приваты &8&m        "
 list-entry: "&7{number}. &e{world} &7| &fX:{x} Z:{z} &7| &f{date}"
 list-empty: "&eУ вас пока нет приватов. Встаньте в чанк и введите &6/claim&e."
-list-footer: "&eВсего: &f{count}/{max}"
+list-footer: "&7Всего &8» &f{count}&8/&f{max}"
 
 see-showing: "&aГраницы чанка показаны на &e{duration} сек.&a"
 see-already: "&cГраницы чанка уже показаны."
@@ -57,7 +57,7 @@ protection-leave: "&7[Вы покинули приват]"
 protection-piston: "&cПоршни не могут двигать блоки в приватную землю или из неё."
 protection-entity: "&cВ этом привате так делать нельзя."
 
-actionbar-enter: "&7Приват: &a{owner} &7| &cPvP: {pvp}"
+actionbar-enter: "&7Приват &8» &a{owner} &8• &7PvP: {pvp}"
 actionbar-leave: "&7Вы покинули приватную территорию."
 
 trust-added: "&a{player} теперь доверенный в этом привате."
@@ -66,7 +66,7 @@ trust-already: "&e{player} уже доверенный в этом приват�
 trust-not-found: "&e{player} не является доверенным в этом привате."
 trust-self: "&cНельзя добавить в доверенные самого себя."
 trust-list-header: "&eДоверенные игроки в этом привате:"
-trust-list-entry: "&7- &f{player}"
+trust-list-entry: "&8 • &f{player}"
 trust-list-empty: "&eВ этом привате пока нет доверенных."
 trust-usage: "&cИспользование: &e/claim trust <player> [duration]"
 untrust-usage: "&cИспользование: &e/claim untrust <player>"
@@ -116,7 +116,7 @@ toggle-explosion-disabled: "&aВзрывы в этом привате тепер
 toggle-mob-enabled: "&aПоявление мобов в этом привате теперь &aВКЛ&a. &7({chunk})"
 toggle-mob-disabled: "&aПоявление мобов в этом привате теперь &cВЫКЛ&a. &7({chunk})"
 
-help-header: "&7&m----------&r {prefix} &eПомощь &7&m----------"
+help-header: "&8&m        &r {prefix}&8» &fПомощь &8&m        "
 help-claim: "&6/claim &7- Приватить чанк, в котором вы стоите"
 help-sell: "&6/claim sell &7- Продать этот приват с возвратом денег"
 help-unclaim: "&6/unclaim &7- Отказаться от этого привата"
@@ -132,9 +132,9 @@ help-untrust: "&6/claim untrust <player> &7- Убрать доверенного
 help-trustlist: "&6/claim trustlist &7- Посмотреть, кому здесь доверяют"
 help-admin: "&6/claim admin &7- Команды администратора"
 help-tp: "&6/claim tp <number|name> &7- Телепорт в один из ваших приватов"
-help-footer: "&7&m---------------------------------"
+help-footer: "&8&m                                             "
 
-admin-help-header: "&7&m----------&r {prefix} &eПомощь администратора &7&m----------"
+admin-help-header: "&8&m        &r {prefix}&8» &fПомощь администратора &8&m        "
 admin-help-toggle: "&6/claim admin enable/disable &7- Включить или выключить приваты для всех"
 admin-help-delete: "&6/claim admin delete <player> [all] &7- Удалить этот приват или все приваты игрока"
 admin-help-give: "&6/claim admin give <player> &7- Отдать игроку чанк, в котором вы стоите"
@@ -151,7 +151,7 @@ admin-help-pricediff: "&6/claim admin pricediff [old price] &7- Вернуть �
 admin-help-lang: "&6/claim admin lang <auto/en/tr/de/es/ru> &7- Установить язык для всех"
 admin-help-blacklist: "&6/claim admin blacklist add/remove <world> &7- Запретить или разрешить приваты в мире"
 admin-help-reload: "&6/claim admin reload &7- Перезагрузить конфигурацию и сообщения"
-admin-help-footer: "&7&m---------------------------------"
+admin-help-footer: "&8&m                                             "
 
 tp-warmup: "&eТелепорт через &6{seconds} сек.&e Не двигайтесь!"
 tp-success: "&aВы телепортировались в свой приват."
@@ -204,19 +204,19 @@ bypass-disabled: '&aОбход защиты выключен.'
 name-duplicate: '&cУ вас уже есть приват с таким именем.'
 tp-unsafe: '&cВ этом привате не найдено безопасное место для телепорта.'
 claim-summary: '&e{name} | {chunk} | Владелец: {owner} | ID: {id}'
-claim-coowner: '&eСовладелец: {player}'
+claim-coowner: "&7Совладелец &8» &f{player}"
 claim-setting: '&7{setting}: {value} | заблокировано: {locked}'
-claim-market: '&eПродаётся: {price}'
+claim-market: "&7Продаётся &8» &6{price}"
 claim-private: '&7Записей доверия: {trust} | Своя точка: {spawn}'
 list-page: '&eПриваты - страница {page}/{pages}'
 list-named-entry: '&7{number}. &e{name} &7| &e{world} &7| &fX:{x} Z:{z} &7| &f{date}'
 trust-list-details: "&7  Доступ: &f{rights} &7| До: &f{expiry}"
-trust-list-clan: "&7- &eКлан: &f{clan}"
-trust-list-group: "&7- &eГруппа: &f{group}"
-info-name: "&eНазвание: &f{name}"
-info-setting: "&e{setting}: {status}"
-info-setting-locked: "&7{setting}: заблокировано сервером."
-info-custom-spawn: "&eТочка телепорта: &aустановлена"
+trust-list-clan: "&8 • &eКлан: &f{clan}"
+trust-list-group: "&8 • &eГруппа: &f{group}"
+info-name: "&7Название &8» &f{name}"
+info-setting: "&7{setting} &8» {status}"
+info-setting-locked: "&8  - &7{setting}: заблокировано сервером."
+info-custom-spawn: "&7Точка телепорта &8» &aустановлена"
 transactions-empty: "&eНезавершённых платежей нет."
 transactions-header: "&eНезавершённые платежи:"
 transactions-entry: "&7- &f{id} &7| &e{chunk} &7| &f{stage}"
@@ -275,8 +275,8 @@ setting-mob-explosions: 'Взрывы мобов'
 help-list-filters: '&6/claim list [page] [name <text>] [world <world>] [sale <all|listed|unlisted>] &7- Поиск по вашим приватам'
 list-no-matches: '&7Ни один из ваших приватов не подходит под эти фильтры.'
 list-filtered: '&7Показано &f{count}&7 из &f{total}&7 приватов. Используйте эти номера с /claim tp.'
-info-access: '&7Ваш доступ: &f{role} &7| &f{rights}'
-info-access-expiry: '&7Ваше доверие закончится через: &f{remaining}'
+info-access: "&7Ваш доступ &8» &f{role} &8• &f{rights}"
+info-access-expiry: "&7Ваше доверие закончится через &8» &f{remaining}"
 access-role-owner: 'Владелец'
 access-role-coowner: 'Совладелец'
 access-role-bypass: 'Обход администратора'
@@ -292,8 +292,8 @@ diagnose-hooks: '&7Активные подключения DyClaim: &f{hooks}'
 diagnose-ready: 'Готово'
 diagnose-unavailable: 'Недоступно'
 diagnose-disabled: 'Выкл'
-help-page: '&7Страница &e{page}&7/&e{pages}'
-help-page-next: '&7Страница &e{page}&7/&e{pages} &8| &7Далее: &e{command}'
+help-page: "&7Страница &f{page}&8/&f{pages}"
+help-page-next: "&7Страница &f{page}&8/&f{pages} &8» &7Далее: &e{command}"
 help-dyc: '&6/dyc &7- Короткая форма /claim, например /dyc list'
 help-cltp: '&6/cltp <number|name> &7- Короткая форма /claim tp'
 admin-help-dyca: '&6/dyca <command> &7- Короткая форма /claim admin, например /dyca reload'
@@ -308,8 +308,8 @@ message-set: '&aПосетители увидят это сообщение пр
 message-cleared: '&aСообщение привата удалено.'
 message-invalid: '&cСообщение должно содержать от 1 до {max} символов, без специальных символов. Коды цвета работают, только если их разрешил сервер.'
 claim-greeting: '&7[{owner}] &f{message}'
-info-greeting: '&eСообщение: &f{message}'
-info-visitor-bans: '&eЗаблокированные игроки: &f{count}'
+info-greeting: "&7Сообщение &8» &f{message}"
+info-visitor-bans: "&7Заблокированные игроки &8» &f{count}"
 visitor-ban-usage: '&cИспользование: &e/claim ban <player> [30m|2h|7d|permanent]'
 visitor-unban-usage: '&cИспользование: &e/claim unban <player>'
 visitor-ban-self: '&cНельзя заблокировать себя или владельца привата.'
@@ -321,7 +321,7 @@ visitor-ban-entry: '&cВам запрещено входить в приват {
 visitor-ban-not-found: '&e{player} не заблокирован в этом привате.'
 visitor-unbanned: '&a{player} снова может входить в этот приват.'
 visitor-ban-list-header: '&eИгроки, которым запрещён вход в этот приват:'
-visitor-ban-list-entry: '&7- &f{player} &7| До: &f{expiry}'
+visitor-ban-list-entry: "&8 • &f{player} &7| До: &f{expiry}"
 visitor-ban-list-empty: '&eНикому не запрещён вход в этот приват.'
 import-usage: '&cИспользование: &e/dyclaim admin import <griefprevention|claimchunk> [confirm]'
 import-unavailable: '&c{source} не установлен или не включён, переносить нечего.'
@@ -338,11 +338,11 @@ help-fly: "&6/claim fly [on|off] &7- Летать внутри своих при
 help-notices: "&6/claim notices [on|off] &7- Показывать или скрывать уведомления о входе в приват и выходе из него"
 setting-fire-spread: 'Распространение огня'
 setting-visitor-entry: 'Вход посетителей'
-actionbar-enter-named: "&7Приват: &e{name} &7({owner}) &7| &cPvP: {pvp}"
+actionbar-enter-named: "&7Приват &8» &e{name} &7({owner}) &8• &7PvP: {pvp}"
 protection-enter-named: "&7[Вы вошли в {name}, приват {owner}]"
 title-enter: '&a{owner}'
 title-enter-named: '&e{name}'
-title-enter-subtitle: '&7Приват {owner} &8| &7PvP: {pvp}'
+title-enter-subtitle: "&7Приват {owner} &8• &7PvP: {pvp}"
 notices-usage: '&cИспользование: &e/claim notices [on|off]'
 notices-enabled: '&aУведомления о входе в приваты и выходе из них снова показываются.'
 notices-disabled: '&eУведомления о входе в приваты и выходе из них скрыты. Введите &6/claim notices&e, чтобы снова их показать.'
@@ -352,3 +352,28 @@ fly-disabled: '&eПолёт в привате выключен.'
 fly-not-here: '&cЛетать можно только в своих приватах или в приватах, где вы можете строить.'
 fly-left: '&eВы покинули приват, поэтому полёт прекращён. Он вернётся, когда вы вернётесь.'
 visitor-entry-closed: '&cПриват {owner} закрыт для посетителей.'
+
+# Карта приватов, доверие во всех приватах, защита питомцев и бонус за время игры (1.4.0).
+notice-pvp-on: "&cВКЛ"
+notice-pvp-off: "&aВЫКЛ"
+protection-pet: "&cЭтот питомец принадлежит другому игроку."
+help-trustall: "&6/claim trustall <player> [duration] &7- Доверять игроку во всех ваших приватах"
+help-untrustall: "&6/claim untrustall <player> &7- Убрать доверие игрока из всех ваших приватов"
+help-map: "&6/claim map &7- Показать карту приватов вокруг вас"
+trust-all-usage: "&cИспользование: &e/claim trustall <player> [duration]"
+untrust-all-usage: "&cИспользование: &e/claim untrustall <player>"
+trust-all-added: "&a{player} теперь доверенный в &f{count} &aваших приватах."
+trust-all-removed: "&e{player} больше не доверенный в &f{count} &eваших приватах."
+trust-all-none: "&eУ вас нет приватов, которые можно изменить."
+map-header: "&8&m      &r {prefix}&8» &fКарта приватов &7{world} &8(&7{x}, {z}&8) &8» &7Север сверху"
+map-legend: "&f&l■ &7Вы  &a■ &7Ваши  &b■ &7Доверие  &c■ &7Чужие  &6■ &7Продаётся  &d■ &7Сервер"
+map-here: "&7Вы находитесь в &f{name} &8» &7владелец &f{owner}"
+list-playtime-bonus: "&7Бонус за время игры &8» &a+{bonus} &7приватов &8• &7следующий через &f{hours} ч"
+list-playtime-bonus-max: "&7Бонус за время игры &8» &a+{bonus} &7приватов &8• &7максимум достигнут"
+map-symbol-you: "&f&l■"
+map-symbol-own: "&a■"
+map-symbol-trusted: "&b■"
+map-symbol-other: "&c■"
+map-symbol-server: "&d■"
+map-symbol-sale: "&6■"
+map-symbol-wild: "&8■"

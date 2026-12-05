@@ -14,8 +14,8 @@ public class ClaimManager {
     private final DyClaim plugin;
     private final Map<String, ClaimData> claims = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID, Set<String>> playerIndex = new HashMap<>();
-    /** Same claims by world and packed chunk position; lookups on every event avoid building a key string. */
-    private final Map<String, Map<Long, ClaimData>> chunkIndex = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Same claims by world and chunk position; lookups on every event build no key string, box nothing and take no lock. */
+    private final Map<String, ChunkTable> chunkIndex = new java.util.concurrent.ConcurrentHashMap<>();
     /** Same claims by their stable id, for the developer API; rebuilt on load and kept in step with every add and removal. */
     private final Map<UUID, ClaimData> idIndex = new java.util.concurrent.ConcurrentHashMap<>();
     private final ClaimStore store;
@@ -105,12 +105,11 @@ public class ClaimManager {
     public boolean isChunkClaimed(Chunk chunk) { return getClaimAt(chunk) != null; }
     public boolean isChunkClaimed(String world, int x, int z) { return getClaimAt(world,x,z) != null; }
     public ClaimData getClaimAt(Chunk chunk) { return getClaimAt(chunk.getWorld().getName(), chunk.getX(), chunk.getZ()); }
-    public ClaimData getClaimAt(String world, int x, int z) { Map<Long, ClaimData> chunks = chunkIndex.get(world); return chunks == null ? null : chunks.get(cell(x, z)); }
+    public ClaimData getClaimAt(String world, int x, int z) { ChunkTable chunks = chunkIndex.get(world); return chunks == null ? null : chunks.get(x, z); }
     /** Number of claims without copying them, for placeholders and statistics. */
     public int getClaimCount() { return claims.size(); }
-    private static long cell(int x, int z) { return ((long) x << 32) | (z & 0xffffffffL); }
-    private void indexChunk(ClaimData claim) { chunkIndex.computeIfAbsent(claim.getWorld(), world -> new java.util.concurrent.ConcurrentHashMap<>()).put(cell(claim.getChunkX(), claim.getChunkZ()), claim); idIndex.put(claim.getId(), claim); }
-    private void unindexChunk(ClaimData claim) { Map<Long, ClaimData> chunks = chunkIndex.get(claim.getWorld()); if (chunks != null) chunks.remove(cell(claim.getChunkX(), claim.getChunkZ()), claim); idIndex.remove(claim.getId(), claim); }
+    private void indexChunk(ClaimData claim) { chunkIndex.computeIfAbsent(claim.getWorld(), world -> new ChunkTable()).put(claim.getChunkX(), claim.getChunkZ(), claim); idIndex.put(claim.getId(), claim); }
+    private void unindexChunk(ClaimData claim) { ChunkTable chunks = chunkIndex.get(claim.getWorld()); if (chunks != null) chunks.remove(claim.getChunkX(), claim.getChunkZ(), claim); idIndex.remove(claim.getId(), claim); }
     /** The live claim with this id, or null. */
     public ClaimData getById(UUID id) { return id == null ? null : idIndex.get(id); }
     public ClaimData getByKey(String key) { return claims.get(key); }

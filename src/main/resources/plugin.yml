@@ -72,6 +72,7 @@ permissions:
       dyclaim.warn: true
       dyclaim.message: true
       dyclaim.ban: true
+      dyclaim.map: true
   dyclaim.admin:
     description: All admin permissions
     default: op
@@ -149,6 +150,9 @@ permissions:
   dyclaim.ban.exempt:
     default: op
     description: Cannot be banned from or kept out of claims
+  dyclaim.map:
+    default: true
+    description: Show a map of nearby claims with /claim map
   dyclaim.fly:
     default: op
     description: Fly inside your own claims, and claims you can build in, with /claim fly

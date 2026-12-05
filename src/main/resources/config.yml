@@ -26,6 +26,12 @@ claim:
   permission-limits:
     enabled: true
   allow-claiming: true
+  # Extra claims earned by playing: one more claim for every hours-per-claim hours of play time
+  # (the Minecraft play time statistic), up to maximum-bonus. Added on top of the limit above.
+  playtime-bonus:
+    enabled: false
+    hours-per-claim: 5
+    maximum-bonus: 10
 
 teleport:
   # Seconds before teleporting; 0 disables the warmup, movement cancels it.
@@ -84,6 +90,9 @@ protection:
   mob-spawning:
     forced-value: null
     player-toggle: true
+  # true: a tamed animal can only be hurt by its owner (and admins in bypass mode), everywhere in the world.
+  pets:
+    protect-from-players: false
   farmland:
     protect-from-visitors: true
     protect-from-mobs: true
@@ -124,6 +133,27 @@ notification:
   show-claim-name: true
   # Players can turn their own entry/exit notices off and on with /claim notices.
   player-toggle: true
+  # A short sound when a player walks into another owner's claim or back into the wilderness.
+  # Sound names: https://hub.spigotmc.org/javadocs/spigot/org/bukkit/Sound.html
+  sounds:
+    enabled: false
+    enter: BLOCK_NOTE_BLOCK_PLING
+    leave: BLOCK_NOTE_BLOCK_BASS
+    volume: 0.6
+    pitch: 1.4
+
+# "You can't break blocks in this claim" and the other protection messages.
+protection-messages:
+  # chat (default) or actionbar: actionbar shows them above the hotbar and keeps the chat clean.
+  display: chat
+  # Shortest time in milliseconds between two protection messages to the same player; 0 sends every one.
+  cooldown-ms: 0
+
+# /claim map: a small map of the claims around you in chat.
+claim-map:
+  enabled: true
+  # Chunks shown north and south of you (1-10); twice as many are shown east and west.
+  radius: 4
 
 visualization:
   duration-seconds: 10
@@ -172,6 +202,8 @@ trust:
   temporary-enabled: true
   granular-permissions-enabled: true
   maximum-duration-days: 365
+  # /claim trustall and /claim untrustall change a player's trust in every claim you manage at once.
+  all-claims-command: true
 ownership:
   coowner-enabled: true
   # This version supports exactly one coowner per claim.

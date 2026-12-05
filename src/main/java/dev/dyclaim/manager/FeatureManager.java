@@ -86,7 +86,7 @@ public class FeatureManager implements Listener {
     }
     public ClaimFlight flight(){return flight;}
     /** True when the player turned entry and exit notices off and the server still lets players choose. */
-    public boolean noticesHidden(UUID uuid){return !state.quietNotices.isEmpty()&&state.quietNotices.contains(uuid)&&enabled("notification.player-toggle");}
+    public boolean noticesHidden(UUID uuid){return !state.quietNotices.isEmpty()&&state.quietNotices.contains(uuid)&&plugin.getAccessManager().settings().noticeToggle;}
     public String language(UUID uuid){return state.languages.get(uuid);}
     private long now(){return System.currentTimeMillis();}
     private boolean enabled(String key){return plugin.getConfigManager().values().getBoolean(key);}
@@ -109,9 +109,16 @@ public class FeatureManager implements Listener {
         if(plugin.getTransactionManager().isLocked(claim.getChunkKey())){send(p,"transaction-locked");return null;}
         return claim;
     }
+    /**
+     * Cancels confirmations and visitor warnings that refer to the claim's old state. The state file is written only when
+     * a warning was actually dropped, and in the background: trust changes and every claim removed by a purge used to
+     * rewrite state.json on the server thread even when nothing in it had changed.
+     */
     public void invalidate(ClaimData claim) {
         plugin.getConfirmationManager().cancelClaim(claim.getChunkKey());
-        state.warnings.keySet().removeIf(key->key.startsWith(claim.getId()+":"));save();
+        if(state.warnings.isEmpty())return;
+        String prefix=claim.getId()+":";
+        if(state.warnings.keySet().removeIf(key->key.startsWith(prefix)))saveSoon();
     }
     public boolean handle(Player p,String[] args) {
         args=dev.dyclaim.util.CommandWords.normalize(args);
@@ -136,6 +143,9 @@ public class FeatureManager implements Listener {
                 }
                 case "untrust","guvensil","güvensil" -> untrust(p,args);
                 case "trustlist","guvenliste","güvenliste" -> trustList(p);
+                case "trustall","guvenhepsi","güvenhepsi" -> trustAll(p,args,true);
+                case "untrustall","guvensilhepsi","güvensilhepsi" -> trustAll(p,args,false);
+                case "map","harita" -> map(p);
                 case "villager","koylu","köylü" -> toggle(p,"villager-player-damage");
                 case "doors","kapi","kapı" -> toggle(p,"visitor-doors");
                 case "trapdoors","tuzakkapisi","tuzakkapısı" -> toggle(p,"visitor-trapdoors");
@@ -250,6 +260,59 @@ public class FeatureManager implements Listener {
         else {UUID target=known(args[1]);removed=target!=null&&c.removeTrusted(target);if(removed)dev.dyclaim.api.ApiEvents.trust(plugin,c,target,false);}
         if(!removed){send(p,"trust-not-found",Map.of("{player}",args[1]));return;}
         c.touch();invalidate(c);plugin.getClaimManager().saveAll();send(p,"trust-removed",Map.of("{player}",args[1]));
+    }
+    /**
+     * /claim trustall and /claim untrustall: the same grant or removal as /claim trust and /claim untrust, applied to every
+     * claim the player manages. Claims with an unfinished payment and claims the target already manages are skipped.
+     */
+    private void trustAll(Player p,String[] args,boolean add) {
+        if(!permission(p,"dyclaim.trust"))return;
+        if(!enabled("trust.all-claims-command")){send(p,"feature-disabled");return;}
+        if(add?(args.length<2||args.length>3):args.length!=2){send(p,add?"trust-all-usage":"untrust-all-usage");return;}
+        long expiry=add&&args.length==3?duration(args[2],false):0;
+        if(expiry!=0&&!enabled("trust.temporary-enabled")){send(p,"feature-disabled");return;}
+        UUID target=known(args[1]);if(target==null){send(p,"admin-player-not-found");return;}
+        if(target.equals(p.getUniqueId())){send(p,"trust-self");return;}
+        int changed=0;
+        for(ClaimData c:plugin.getClaimManager().getPlayerClaims(p.getUniqueId())){
+            if(!c.canManage(p.getUniqueId())||c.canManage(target)||plugin.getTransactionManager().isLocked(c.getChunkKey()))continue;
+            if(add){
+                if(c.isVisitorBanned(target))c.unbanVisitor(target);
+                c.grant(target,expiry);dev.dyclaim.api.ApiEvents.trust(plugin,c,target,true);
+            }else{
+                if(!c.removeTrusted(target))continue;
+                c.touch();dev.dyclaim.api.ApiEvents.trust(plugin,c,target,false);
+            }
+            invalidate(c);changed++;
+        }
+        if(changed==0){send(p,add?"trust-all-none":"trust-not-found",Map.of("{player}",args[1]));return;}
+        plugin.getClaimManager().saveAll();
+        send(p,add?"trust-all-added":"trust-all-removed",Map.of("{player}",args[1],"{count}",String.valueOf(changed)));
+    }
+    /**
+     * /claim map: the chunks around the player as coloured squares, north at the top. It only reads the claim index, so
+     * it loads no chunk and is safe on any thread. Columns cover twice the radius because chat squares are narrow.
+     */
+    private void map(Player p) {
+        if(!permission(p,"dyclaim.map"))return;
+        if(!enabled("claim-map.enabled")){send(p,"feature-disabled");return;}
+        int radius=Math.max(1,Math.min(10,plugin.getConfigManager().values().getInt("claim-map.radius",4)));
+        MessageManager msg=plugin.getMessageManager();
+        Location at=p.getLocation();String world=at.getWorld().getName();int cx=at.getBlockX()>>4,cz=at.getBlockZ()>>4;UUID self=p.getUniqueId();
+        String you=msg.getMessage(p,"map-symbol-you"),own=msg.getMessage(p,"map-symbol-own"),trusted=msg.getMessage(p,"map-symbol-trusted"),
+                other=msg.getMessage(p,"map-symbol-other"),server=msg.getMessage(p,"map-symbol-server"),sale=msg.getMessage(p,"map-symbol-sale"),wild=msg.getMessage(p,"map-symbol-wild");
+        p.sendMessage(msg.getMessage(p,"map-header",Map.of("{prefix}",msg.getPrefix(),"{world}",world,"{x}",String.valueOf(cx),"{z}",String.valueOf(cz))));
+        for(int dz=-radius;dz<=radius;dz++){
+            StringBuilder row=new StringBuilder();
+            for(int dx=-2*radius;dx<=2*radius;dx++){
+                ClaimData c=plugin.getClaimManager().getClaimAt(world,cx+dx,cz+dz);
+                row.append(dx==0&&dz==0?you:c==null?wild:c.canManage(self)?own:c.isServerClaim()?server:c.getMarketPrice()!=null?sale:c.allows(self,"build")?trusted:other);
+            }
+            p.sendMessage(row.toString());
+        }
+        ClaimData here=plugin.getClaimManager().getClaimAt(world,cx,cz);
+        if(here!=null)display(p,"map-here",Map.of("{owner}",here.getOwnerName(),"{name}",here.getName()==null?here.getChunkDisplay():here.getName()));
+        display(p,"map-legend");
     }
     private void trustPermission(Player p,String[] args) {
         if(!permission(p,"dyclaim.trust"))return;
@@ -451,7 +514,8 @@ public class FeatureManager implements Listener {
         if(target.equals(p.getUniqueId())||c.canManage(target)){send(p,"visitor-ban-self");return;}
         Player online=Bukkit.getPlayer(target);
         if(online!=null&&(online.hasPermission("dyclaim.ban.exempt")||online.hasPermission("dyclaim.admin"))){send(p,"visitor-ban-exempt");return;}
-        if(!c.isVisitorBanned(target)&&c.getVisitorBans().size()>=plugin.getConfigManager().values().getInt("claim-entry-bans.maximum-per-claim",50)){send(p,"visitor-ban-full");return;}
+        // Only bans that are still running count toward the limit; expired temporary bans used to fill it for good.
+        if(!c.isVisitorBanned(target)&&c.activeVisitorBans()>=plugin.getConfigManager().values().getInt("claim-entry-bans.maximum-per-claim",50)){send(p,"visitor-ban-full");return;}
         long expiry=args.length==3?duration(args[2],false):0;
         boolean wasTrusted=c.isTrusted(target);
         c.removeTrusted(target);c.banVisitor(target,expiry);invalidate(c);plugin.getClaimManager().saveAll();
@@ -550,6 +614,10 @@ public class FeatureManager implements Listener {
             if(c.getName()!=null){row.put("{name}",c.getName());display(p,"list-named-entry",row);}else display(p,"list-entry",row);
         }
         int limit=plugin.getAcquisitionRules().limit(p);display(p,"list-footer",Map.of("{count}",String.valueOf(claims.size()),"{max}",limit==Integer.MAX_VALUE?"∞":String.valueOf(limit)));
+        if(limit!=Integer.MAX_VALUE&&enabled("claim.playtime-bonus.enabled")){
+            var bonus=plugin.getAcquisitionRules().playtimeBonus(p);
+            display(p,bonus.maxed()?"list-playtime-bonus-max":"list-playtime-bonus",Map.of("{bonus}",String.valueOf(bonus.claims()),"{hours}",String.valueOf(bonus.hoursToNext())));
+        }
     }
     private void language(Player p,String[] args){if(args.length!=2||!("auto".equals(args[1])||MessageManager.LANGUAGES.contains(args[1])))throw new IllegalArgumentException("language");if(args[1].equals("auto"))state.languages.remove(p.getUniqueId());else state.languages.put(p.getUniqueId(),args[1]);save();send(p,"operation-success");}
     private boolean admin(Player p,String[] args) {
@@ -729,6 +797,8 @@ public class FeatureManager implements Listener {
         }else save();
     }
     private boolean entryBanned(Player p,ClaimData c){
+        // Owners and coowners are never kept out; answering them first skips the ban, policy and warning lookups.
+        if(c.canManage(p.getUniqueId()))return false;
         if(visitorBanned(p,c)||closedToVisitor(p,c))return true;
         // Most servers hold no warning chains; skip building the lookup key on every step.
         if(state.warnings.isEmpty())return false;
@@ -755,7 +825,7 @@ public class FeatureManager implements Listener {
         send(p,"entry-exit-unavailable");
     }
     @EventHandler public void join(PlayerJoinEvent event){recordSeen(event.getPlayer());saveSoon();ClaimData c=plugin.getClaimManager().getClaimAt(event.getPlayer().getLocation().getChunk());if(c!=null&&entryBanned(event.getPlayer(),c))eject(event.getPlayer(),c);}
-    @EventHandler public void quit(PlayerQuitEvent event){Player p=event.getPlayer();recordSeen(p);auto.remove(p.getUniqueId());autoAttempt.remove(p.getUniqueId());banNotice.remove(p.getUniqueId());plugin.getConfirmationManager().cancelPending(p.getUniqueId());plugin.getAccessManager().quit(p.getUniqueId());plugin.getChunkVisualizer().cleanupPlayer(p);flight.quit(p);saveSoon();}
+    @EventHandler public void quit(PlayerQuitEvent event){Player p=event.getPlayer();plugin.getMessageManager().forget(p.getUniqueId());recordSeen(p);auto.remove(p.getUniqueId());autoAttempt.remove(p.getUniqueId());banNotice.remove(p.getUniqueId());plugin.getConfirmationManager().cancelPending(p.getUniqueId());plugin.getAccessManager().quit(p.getUniqueId());plugin.getChunkVisualizer().cleanupPlayer(p);flight.quit(p);saveSoon();}
     @EventHandler public void world(PlayerChangedWorldEvent event){auto.remove(event.getPlayer().getUniqueId());plugin.getChunkVisualizer().cleanupPlayer(event.getPlayer());}
     @EventHandler public void respawn(PlayerRespawnEvent event){Player p=event.getPlayer();if(flight.active(p.getUniqueId()))plugin.getPlatformTasks().playerLater(p,()->{if(p.isOnline())flight.update(p,claimAt(p.getLocation()),this::send);},1);}
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true) public void fall(org.bukkit.event.entity.EntityDamageEvent event){
@@ -766,7 +836,12 @@ public class FeatureManager implements Listener {
         return plugin.getClaimManager().getClaimAt(location.getWorld().getName(),location.getBlockX()>>4,location.getBlockZ()>>4);
     }
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true) public void entry(PlayerMoveEvent event){
-        if(event.getTo()==null)return;Player p=event.getPlayer();ClaimData to=claimAt(event.getTo());
+        Location destination=event.getTo();if(destination==null)return;
+        // Turning the head fires a move event without changing the block; the entry rules only change with the position.
+        Location origin=event.getFrom();
+        if(!(event instanceof PlayerTeleportEvent)&&origin.getBlockX()==destination.getBlockX()&&origin.getBlockY()==destination.getBlockY()
+                &&origin.getBlockZ()==destination.getBlockZ()&&origin.getWorld()==destination.getWorld())return;
+        Player p=event.getPlayer();ClaimData to=claimAt(destination);
         if(to!=null&&entryBanned(p,to)){
             ClaimData from=claimAt(event.getFrom());if(from!=to)event.setCancelled(true);else plugin.getPlatformTasks().playerLater(p,()->eject(p,to),1);
             // Movement fires many times per second; tell the visitor at most every few seconds.

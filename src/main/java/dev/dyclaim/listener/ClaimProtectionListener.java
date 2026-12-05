@@ -211,6 +211,21 @@ public class ClaimProtectionListener implements Listener {
         }
     }
 
+    /**
+     * protection.pets.protect-from-players: a tamed animal can only be hurt by its owner (and admins in bypass mode),
+     * inside and outside claims. Off by default.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPetDamage(EntityDamageByEntityEvent event) {
+        if (!settings().petProtection || !(event.getEntity() instanceof Tameable pet) || !pet.isTamed()) return;
+        AnimalTamer owner = pet.getOwner();
+        if (owner == null) return;
+        Player attacker = getPlayerAttacker(event.getDamager());
+        if (attacker == null || attacker.getUniqueId().equals(owner.getUniqueId()) || plugin.getAccessManager().bypass(attacker)) return;
+        event.setCancelled(true);
+        notifyPlayer(attacker, "protection-pet");
+    }
+
     private Player getPlayerAttacker(Entity damager) {
         if (damager instanceof Player player)
             return player;

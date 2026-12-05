@@ -114,6 +114,16 @@ public class MessageManager {
      * text is not parsed again on every denial; messages with line breaks or web addresses, and Spigot, keep the text path.
      */
     public void sendPrefixed(CommandSender sender, String key) {
+        if (sender instanceof Player player) {
+            HotSettings hot = plugin.getConfigManager().hot();
+            if (hot != null && hot.denialCooldownMillis > 0 && throttled(player.getUniqueId(), hot.denialCooldownMillis)) return;
+            if (hot != null && hot.denialActionbar) {
+                // protection-messages.display: actionbar shows the denial above the hotbar instead of filling the chat.
+                player.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                        net.md_5.bungee.api.chat.TextComponent.fromLegacyText(getMessage(player, key)));
+                return;
+            }
+        }
         Formatted message = formatted(resolveLanguage(sender), key);
         if (components && sender instanceof Player) {
             Object component = message.component;
@@ -130,6 +140,21 @@ public class MessageManager {
         }
         sender.sendMessage(message.text);
     }
+
+    /** Last protection message per player, for protection-messages.cooldown-ms. */
+    private final Map<java.util.UUID, Long> lastDenial = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** True when the player got a protection message less than {@code cooldown} milliseconds ago; otherwise records now. */
+    boolean throttled(java.util.UUID player, long cooldown) {
+        long now = System.currentTimeMillis();
+        Long last = lastDenial.get(player);
+        if (last != null && now - last < cooldown) return true;
+        lastDenial.put(player, now);
+        return false;
+    }
+
+    /** Drops per-player message state when the player leaves. */
+    public void forget(java.util.UUID player) { lastDenial.remove(player); }
 
     private Formatted formatted(String lang, String key) {
         Map<String,Map<String,String>> view = catalog;

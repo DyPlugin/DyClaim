@@ -6,7 +6,7 @@ Protect your builds. Share your land. Manage your claims.
 
 DyClaim is a chunk-based land protection plugin for survival, SMP and economy servers. Claim land with a command, choose who can use it, and manage protection settings without a GUI.
 
-DyClaim combines temporary trust, shared ownership, player trading, automatic claiming and configurable protection with the familiar command-based workflow. **Version 1.3.1** adds a developer write API for estate and economy plugins such as DyMarket and makes protection checks lighter. Version 1.3.0 added claim flight, fire control per claim, closed claims and a choice to hide claim notices, and made protection checks lighter. Version 1.2.1 lets owners open their chests to visitors while blocks stay protected. Version 1.2.0 made DyClaim one JAR for every server, including Folia, and added server claims, trust for whole permission groups and glowing display borders. Version 1.1.0 added claim limits by permission, claim messages, visitor bans, PlaceholderAPI placeholders, web-map layers, importing, a developer API, three more languages, MiniMessage and bStats. Existing commands, aliases, settings and claim data are preserved.
+DyClaim combines temporary trust, shared ownership, player trading, automatic claiming and configurable protection with the familiar command-based workflow. **Version 1.4.0** adds a claim map, trust in all claims at once, pet protection, a playtime claim bonus, quieter protection messages, entry sounds, a cleaner chat layout and faster claim lookups. Version 1.3.1 added a developer write API for estate and economy plugins such as DyMarket and made protection checks lighter. Version 1.3.0 added claim flight, fire control per claim, closed claims and a choice to hide claim notices, and made protection checks lighter. Version 1.2.1 lets owners open their chests to visitors while blocks stay protected. Version 1.2.0 made DyClaim one JAR for every server, including Folia, and added server claims, trust for whole permission groups and glowing display borders. Version 1.1.0 added claim limits by permission, claim messages, visitor bans, PlaceholderAPI placeholders, web-map layers, importing, a developer API, three more languages, MiniMessage and bStats. Existing commands, aliases, settings and claim data are preserved.
 
 **Zero bloat.** No complex GUIs, no unnecessary features. Just clean, fast chunk protection that works. Optional systems stay disabled until you choose to enable them.
 
@@ -16,22 +16,29 @@ DyClaim combines temporary trust, shared ownership, player trading, automatic cl
 
 | Your server | File |
 |---|---|
-| Bukkit, Spigot, Paper, Purpur or Folia | `DyClaim-1.3.1.jar` |
+| Bukkit, Spigot, Paper, Purpur or Folia | `DyClaim-1.4.0.jar` |
 
 Install the JAR on any supported server; it detects Folia at startup. Stop the server and back up `plugins/DyClaim` before replacing an older JAR. Keep the existing data folder; claim data stays on schema 2. Servers that used the 1.1.0 Folia build can install the same JAR. There are no proxy companions in this release.
 
 [Releases and checksums](https://github.com/DyPlugin/DyClaim/releases) · [Platform and verification notes](docs/platforms.md) · [Command improvements](docs/claim-management.md) · [Integrations and import](docs/integrations.md) · [Developer API](docs/api.md)
 
-## New in 1.3.1
+## New in 1.4.0
 
-- **Developer write API:** `DyClaimAPI` gains `getClaimById`, `transferClaim`, `setTrust`, `removeTrust` and `getTrustRights`, so estate and economy plugins such as DyMarket can sell, rent and lease claims. Changes fire the usual transfer and trust events. See the [developer API](docs/api.md).
-- **Lighter protection checks:** claims are found from block coordinates, owners and trusted players are answered before any permission lookup, and denial messages are built once per language instead of on every event. On Paper, Purpur and Folia the denial goes to players as a ready component. No message text and no protection result changes.
+- **Claim map:** `/claim map` draws the chunks around you in chat, north at the top: your claims, claims you are trusted in, other players' claims, claims for sale, server claims and the wilderness each have their own colour. `claim-map.enabled` (on) and `claim-map.radius` (4).
+- **Trust in all your claims at once:** `/claim trustall <player> [duration]` and `/claim untrustall <player>` change a player's trust in every claim you manage. Claims with an unfinished payment are skipped. `trust.all-claims-command` (on).
+- **Pet protection:** with `protection.pets.protect-from-players: true`, a tamed animal can only be hurt by its owner, everywhere in the world. Off by default.
+- **Playtime bonus:** with `claim.playtime-bonus.enabled: true`, players earn one extra claim for every `hours-per-claim` hours played (5), up to `maximum-bonus` (10). `/claim list` shows the bonus and the hours until the next claim. Off by default.
+- **Quieter protection messages:** `protection-messages.display: actionbar` shows "you can't do that here" above the hotbar instead of in chat, and `protection-messages.cooldown-ms` limits how often one player gets them. Defaults keep the chat and send every message.
+- **Entry and exit sounds:** `notification.sounds` plays a short sound when you walk into another owner's claim or back into the wilderness. Off by default.
+- **Cleaner look:** help pages, claim info, claim lists and entry notices use one consistent layout, and the PvP word in entry notices is now translated in every language. Message files you edited keep your text; unchanged texts follow the new layout.
+- **Faster:** claims are found through a lock-free table that allocates nothing per event, protection settings are answered from prepared values, owners skip the entry checks entirely and head turns no longer run them.
+- **Fixes:** expired temporary visitor bans no longer fill a claim's ban limit; trust changes and every claim removed by a purge no longer rewrite `state.json` on the server thread; claim settings and visitor bans are safe to read while another region thread changes them on Folia.
 
 ## A measured look at protection
 
 ![Processing time for 1,000 block-break checks across four plugins](docs/images/DyClaim-4-plugins-en.png)
 
-On Purpur 1.20.4 with 50 claim areas, measured on 12 November 2026, DyClaim 1.3.1 had the lowest observed median in all three columns of this synthetic workload: owner-allowed block-break checks (0.364 against 0.586 for GriefPrevention), visitor-blocked checks (2.642 against 14.659) and a 50% / 50% mix (1.505 against 7.604), in milliseconds per 1,000 events including default denial feedback. Most of the visitor-side gain on Paper, Purpur and Folia comes from sending the denial as a ready component; Spigot keeps the text path and does not get that part. These are event-processing durations, not CPU or RAM usage, and do not establish superiority across all workloads.
+On Purpur 1.20.4 with 50 claim areas, measured on 5 December 2026, DyClaim 1.4.0 had the lowest observed median in all three columns of this synthetic workload: owner-allowed block-break checks (0.228 against 0.508 for GriefPrevention), visitor-blocked checks (1.920 against 13.514) and a 50% / 50% mix (1.074 against 7.011), in milliseconds per 1,000 events including default denial feedback. Most of the visitor-side gain on Paper, Purpur and Folia comes from sending the denial as a ready component; Spigot keeps the text path and does not get that part. These are event-processing durations, not CPU or RAM usage, and do not establish superiority across all workloads.
 
 [Method, results and limitations](docs/benchmark-50-claims.md)
 
@@ -120,6 +127,8 @@ Arguments in `<angle brackets>` are required; `[square brackets]` are optional. 
 | `/claim untrust <player>` | Remove player trust |
 | `/claim trust group:<name> [duration]` | Trust everyone in a permission group (LuckPerms gives members `group.<name>`) |
 | `/claim trustlist` | View current trust |
+| `/claim trustall <player> [duration]` | Trust a player in every claim you manage |
+| `/claim untrustall <player>` | Remove a player's trust from every claim you manage |
 | `/claim coowner add <player>` | Invite one online coowner |
 | `/claim coowner remove` | Remove the coowner |
 | `/claim transfer <player>` | Offer ownership to an online recipient |
@@ -133,6 +142,7 @@ Arguments in `<angle brackets>` are required; `[square brackets]` are optional. 
 | `/cltp <number\|name>` | Short form of `/claim tp`, available to every player |
 | `/claim list [page]` | View a paginated claim list; optional name/world/sale filters |
 | `/claim info` | Inspect the current claim |
+| `/claim map` | Show a map of the claims around you |
 | `/claim see` | Display the nearby outer outline of connected claims; glowing lines only you can see on 1.19.4+ clients, or particles |
 | `/claim pvp`, `/claim mob`, `/claim villager` | Toggle the corresponding unlocked setting |
 | `/claim explosion [mob]` | Toggle ordinary explosions, or select `mob` for mob explosions |
@@ -150,11 +160,11 @@ Arguments in `<angle brackets>` are required; `[square brackets]` are optional. 
 
 Trust rights: `build`, `containers`, `doors`, `trapdoors`, `redstone`, `entities`, `teleport`. The original trust command grants all these rights. Durations use `m` for minutes, `h` for hours and `d` for days; permanent access uses `permanent` or its localized equivalent.
 
-The old `trustperm` / `güvenizin` and `mobexplosion` / `mobpatlama` commands remain accepted aliases. Help and root TAB suggestions use the grouped forms above. Turkish examples: `/claim güven Alex sandıklar reddet` and `/claim patlama mob`. The 1.3.0 commands are `/claim uç`, `/claim ateş`, `/claim giriş` and `/claim bildirim` in Turkish.
+The old `trustperm` and `mobexplosion` commands remain accepted aliases. Help and root TAB suggestions use the grouped forms above.
 
 ## Admin commands
 
-Use `/claim admin` or `/claim admin help [page]` for help. `/dyca` is a short form of `/claim admin` (for example `/dyca reload`); it requires `dyclaim.admin` and is hidden from other players. Console senders can use `enable`, `disable`, `price`, `pricediff`, `cooldown`, `prefix`, `economy`, `lang`, `blacklist` and `reload`, with the `dyclaim.admin` permission. Console help and TAB show this supported scope; player-specific administration and confirmation flows remain player-only. In the server console, omit the leading slash: `claim admin reload` (Turkish: `claim admin yenile`).
+Use `/claim admin` or `/claim admin help [page]` for help. `/dyca` is a short form of `/claim admin` (for example `/dyca reload`); it requires `dyclaim.admin` and is hidden from other players. Console senders can use `enable`, `disable`, `price`, `pricediff`, `cooldown`, `prefix`, `economy`, `lang`, `blacklist` and `reload`, with the `dyclaim.admin` permission. Console help and TAB show this supported scope; player-specific administration and confirmation flows remain player-only. In the server console, omit the leading slash: `claim admin reload`.
 
 Common tools include `enable`, `disable`, `price`, `pricediff`, `cooldown`, `prefix`, `economy`, `lang`, `blacklist`, `reload`, `give`, `delete`, `bulksell`, `bypass`, `ban`, `unban`, `purge`, `transactions` and `server`. `/claim admin server` protects the chunk you stand in for the server: no owner, price or limit, managed by holders of `dyclaim.admin.serverclaims`; `/claim admin server remove` lifts it.
 
@@ -190,11 +200,12 @@ Inactive cleanup removes claim records, not world blocks. Deletion and bulk oper
 | `dyclaim.ban` | Everyone | Ban visitors from your claim |
 | `dyclaim.ban.exempt` | OP | Cannot be banned from claims; can enter closed claims |
 | `dyclaim.fly` | OP | Fly inside claims with `/claim fly` |
+| `dyclaim.map` | Everyone | Show nearby claims with `/claim map` |
 | `dyclaim.limit.<number>` / `dyclaim.limit.unlimited` | Not set | Replaces the default claim limit; the highest one wins |
 
-`/claim admin diagnose` works in console and for permitted administrators. It reports version, backend, storage, economy and installed integrations without secrets or filesystem paths. Turkish alias: `/claim admin tanı` (ASCII `tani` also works). Installed integrations are not a compatibility certification.
+`/claim admin diagnose` works in console and for permitted administrators. It reports version, backend, storage, economy and installed integrations without secrets or filesystem paths. Installed integrations are not a compatibility certification.
 
-Individual player permissions are available for `claim`, `sell`, `see`, `info`, `list`, `trust`, `teleport`, `settings`, `coowner`, `transfer`, `market`, `auto`, `name`, `setspawn` and `warn`, prefixed with `dyclaim.`. They default to everyone; configuration can still disable a feature. See [plugin.yml](src/main/resources/plugin.yml) for the complete permission definition.
+Individual player permissions are available for `claim`, `sell`, `see`, `info`, `list`, `trust`, `teleport`, `settings`, `coowner`, `transfer`, `market`, `auto`, `name`, `setspawn`, `warn` and `map`, prefixed with `dyclaim.`. They default to everyone; configuration can still disable a feature. See [plugin.yml](src/main/resources/plugin.yml) for the complete permission definition.
 
 ## Compatibility
 
@@ -233,12 +244,12 @@ No integration is required for core claiming. Installed protection hooks are det
 
 ## Installation and configuration
 
-1. Stop the server and place `DyClaim-1.3.1.jar` in `plugins/`.
+1. Stop the server and place `DyClaim-1.4.0.jar` in `plugins/`.
 2. Start the server to generate `plugins/DyClaim/`.
 3. Edit `config.yml` and, if desired, the message files (English, Turkish, German, Spanish, Russian).
 4. Run `/claim admin reload` as a permitted player, or `claim admin reload` in the server console.
 
-Marketplace, auto claim, warnings, mob cleanup, scheduled purge and clan integration are **disabled by default**. Enable the features you want and choose their policies before use. Invalid configuration reloads retain the previous valid settings.
+Marketplace, auto claim, warnings, mob cleanup, scheduled purge, clan integration, pet protection, the playtime bonus and entry sounds are **disabled by default**. Enable the features you want and choose their policies before use. Invalid configuration reloads retain the previous valid settings.
 
 ### Update notifications and upgrading from v1.0.0
 
@@ -265,7 +276,7 @@ Windows:      gradlew.bat clean build
 Linux/macOS:  ./gradlew clean build
 ```
 
-The JAR is `build/libs/DyClaim-1.3.1.jar`; it runs on every supported server, including Folia. Maintained by **Claww**. Issues, contributions and feature requests are welcome at [DyPlugin/DyClaim](https://github.com/DyPlugin/DyClaim).
+The JAR is `build/libs/DyClaim-1.4.0.jar`; it runs on every supported server, including Folia. Maintained by **Claww**. Issues, contributions and feature requests are welcome at [DyPlugin/DyClaim](https://github.com/DyPlugin/DyClaim).
 
 Licensed under the custom [DyClaim Source-Available License 1.0](LICENSE).
 Use and modification are permitted, including on commercial servers. Redistribution must be free, retain attribution and provide the corresponding source under the same terms. Paid distribution requires separate written permission. Third-party licenses and rights granted for earlier distributions remain unaffected.

@@ -126,10 +126,12 @@
 'claim-cooldown':
 - '&cYou must wait &e{remaining} seconds &cbefore claiming again!'
 'claim-coowner':
+- '&eCo-owner: {player}'
 - '&eCoowner: {player}'
 'claim-free':
 - '&eAre you sure you want to claim this chunk for free?'
 'claim-market':
+- '&eFor sale: {price}'
 - '&eMarket price: {price}'
 'claim-max-reached':
 - '&cYou have reached the maximum number of claims! &7({max})'
@@ -236,18 +238,24 @@
 'help-warn':
 - '&6/claim warn <player> &7- Warn a visitor in your claim'
 'info-access-expiry':
+- '&7Your trust ends in: &f{remaining}'
 - '&7Your trust expires in: &f{remaining}'
 'info-custom-spawn':
+- '&eTeleport point: &aSet'
 - '&eCustom spawn: &aSet'
 'info-date':
+- '&eClaimed on: &f{date}'
 - '&eDate: &f{date}'
 'info-header':
+- '&7&m----------&r {prefix} &eClaim Info &7&m----------'
 - '&7&m----------&r {prefix} &7&m----------'
 'info-mob':
+- '&eMob spawning: {status}'
 - '&eMob Spawning: {status}'
 'info-not-claimed':
 - '&eChunk: &fNot claimed'
 'info-trusted':
+- '&eTrusted players: &f{trusted}'
 - '&eTrusted: &f{trusted}'
 'invalid-input':
 - '&cInvalid input. Use /claim help.'
@@ -258,6 +266,7 @@
 'list-filtered':
 - '&7Showing &f{count}&7 of &f{total}&7 claims. Numbers match /claim tp.'
 'list-header':
+- '&7&m----------&r {prefix} &eYour Claims &7&m----------'
 - '&7&m----------&r {prefix} &eClaim List &7&m----------'
 'list-no-matches':
 - '&7No claims match these filters.'
@@ -389,3 +398,55 @@
 - '&cClaim warning ({count}/{max}). Leave the area. The final warning applies {type} for {duration}.'
 'world-blacklisted':
 - '&cYou cannot claim chunks in this world!'
+'info-owner':
+- '&eOwner: &f{owner}'
+'info-chunk':
+- '&eChunk: &f{chunk}'
+'info-world':
+- '&eWorld: &f{world}'
+'info-pvp':
+- '&ePvP: {status}'
+'info-explosion':
+- '&eExplosions: {status}'
+'info-footer':
+- '&7&m---------------------------------'
+'list-footer':
+- '&eTotal: &f{count}/{max}'
+'actionbar-enter':
+- '&7Claim: &a{owner} &7| &cPvP: {pvp}'
+'trust-list-entry':
+- '&7- &f{player}'
+'help-header':
+- '&7&m----------&r {prefix} &eHelp &7&m----------'
+'help-footer':
+- '&7&m---------------------------------'
+'admin-help-header':
+- '&7&m----------&r {prefix} &eAdmin Help &7&m----------'
+'admin-help-footer':
+- '&7&m---------------------------------'
+'trust-list-clan':
+- '&7- &eClan: &f{clan}'
+'trust-list-group':
+- '&7- &eGroup: &f{group}'
+'info-name':
+- '&eName: &f{name}'
+'info-setting':
+- '&e{setting}: {status}'
+'info-setting-locked':
+- '&7{setting} is locked by the server.'
+'info-access':
+- '&7Your access: &f{role} &7| &f{rights}'
+'help-page':
+- '&7Page &e{page}&7/&e{pages}'
+'help-page-next':
+- '&7Page &e{page}&7/&e{pages} &8| &7Next page: &e{command}'
+'info-greeting':
+- '&eMessage: &f{message}'
+'info-visitor-bans':
+- '&eBanned players: &f{count}'
+'visitor-ban-list-entry':
+- '&7- &f{player} &7| Until: &f{expiry}'
+'actionbar-enter-named':
+- '&7Claim: &e{name} &7({owner}) &7| &cPvP: {pvp}'
+'title-enter-subtitle':
+- '&7Claim of {owner} &8| &7PvP: {pvp}'

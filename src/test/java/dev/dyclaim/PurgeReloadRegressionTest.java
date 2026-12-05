@@ -29,7 +29,9 @@ class PurgeReloadRegressionTest extends ManagerFixture {
         values.set("admin.purge.scheduled-enabled",true);values.set("admin.purge.inactive-days",7);values.set("admin.purge.batch-size",2);values.set("admin.purge.refund",true);
         List<Runnable> scheduled=new ArrayList<>();
         when(scheduler.runTaskTimer(eq(plugin),any(Runnable.class),anyLong(),anyLong())).thenAnswer(i->{scheduled.add(i.getArgument(1));return mock(BukkitTask.class);});
-        features.reloadTasks();scheduled.get(0).run();java.nio.file.Files.createDirectory(dir.resolve("state.json.tmp"));
+        features.reloadTasks();scheduled.get(0).run();
+        var stopping=spy(confirmations);when(plugin.getConfirmationManager()).thenReturn(stopping);
+        doAnswer(i->{pluginManager.disablePlugin(plugin);return i.callRealMethod();}).when(stopping).cancelClaim(anyString());
         scheduled.get(1).run();assertTrue(disabled.get());assertEquals(1,claims.getAllClaims().size());
         verify(economy,times(1)).deposit(any(java.util.UUID.class),anyDouble());
         assertEquals(1,new dev.dyclaim.manager.ClaimManager(plugin).getAllClaims().size());

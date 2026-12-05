@@ -56,6 +56,7 @@
 'admin-help-give':
 - '&6/claim admin ver <oyuncu> &7- Chunk ver'
 'admin-help-header':
+- '&7&m----------&r {prefix} &eYönetici Yardımı &7&m----------'
 - '&7&m----------&r {prefix} &eYönetici Yardım &7&m----------'
 'admin-help-lang':
 - '&6/claim admin dil <auto/en/tr> &7- Dil değiştir'
@@ -135,6 +136,7 @@
 'claim-free':
 - '&eBu chunk''ı ücretsiz claim etmek istediğinize emin misiniz?'
 'claim-market':
+- '&eSatış fiyatı: {price}'
 - '&ePazar fiyatı: {price}'
 'claim-max-reached':
 - '&cMaksimum claim sayısına ulaştınız! &7({max})'
@@ -241,26 +243,36 @@
 'help-warn':
 - '&6/claim uyar <oyuncu> &7- Claimindeki ziyaretçiyi uyar'
 'info-access':
+- '&7Erişiminiz: &f{role} &7| &f{rights}'
 - '&7Erişimin: &f{role} &7| &f{rights}'
 'info-access-expiry':
+- '&7Güven izninizin bitmesine kalan: &f{remaining}'
 - '&7Güven yetkinin kalan süresi: &f{remaining}'
 'info-custom-spawn':
+- '&eIşınlanma noktası: &aAyarlandı'
 - '&eÖzel ışınlanma noktası: &aAyarlı'
 'info-date':
+- '&eAlınma tarihi: &f{date}'
 - '&eTarih: &f{date}'
 'info-explosion':
+- '&ePatlamalar: {status}'
 - '&ePatlama: {status}'
 'info-header':
+- '&7&m----------&r {prefix} &eClaim Bilgisi &7&m----------'
 - '&7&m----------&r {prefix} &7&m----------'
 'info-mob':
+- '&eMob doğması: {status}'
 - '&eMob Doğması: {status}'
 'info-not-claimed':
 - '&eChunk: &fClaim edilmemiş'
 'info-owner':
+- '&eSahibi: &f{owner}'
 - '&eSahip: &f{owner}'
 'info-setting-locked':
+- '&7{setting} ayarı sunucu tarafından kilitlenmiş.'
 - '&7{setting} sunucu tarafından kilitlenmiş.'
 'info-trusted':
+- '&eGüvenilen oyuncular: &f{trusted}'
 - '&eGüvenilen: &f{trusted}'
 'invalid-input':
 - '&cGeçersiz giriş. /claim yardım komutunu kullan.'
@@ -271,6 +283,7 @@
 'list-filtered':
 - '&7Toplam &f{total}&7 claimden &f{count}&7 tanesi gösteriliyor. Numaralar /claim ışınlan ile aynıdır.'
 'list-header':
+- '&7&m----------&r {prefix} &eClaim''leriniz &7&m----------'
 - '&7&m----------&r {prefix} &eClaim Listesi &7&m----------'
 'list-no-matches':
 - '&7Bu filtrelere uygun claim bulunamadı.'
@@ -410,3 +423,47 @@
 - '&cClaim sahibinden uyarı aldın ({count}/{max}). Lütfen alandan çık. Son uyarıda {duration} süreyle {type} uygulanır.'
 'world-blacklisted':
 - '&cBu dünyada chunk claim edemezsiniz!'
+'info-chunk':
+- '&eChunk: &f{chunk}'
+'info-world':
+- '&eDünya: &f{world}'
+'info-pvp':
+- '&ePvP: {status}'
+'info-footer':
+- '&7&m---------------------------------'
+'list-footer':
+- '&eToplam: &f{count}/{max}'
+'actionbar-enter':
+- '&7Claim: &a{owner} &7| &cPvP: {pvp}'
+'trust-list-entry':
+- '&7- &f{player}'
+'help-header':
+- '&7&m----------&r {prefix} &eYardım &7&m----------'
+'help-footer':
+- '&7&m---------------------------------'
+'admin-help-footer':
+- '&7&m---------------------------------'
+'claim-coowner':
+- '&eOrtak sahip: {player}'
+'trust-list-clan':
+- '&7- &eKlan: &f{clan}'
+'trust-list-group':
+- '&7- &eGrup: &f{group}'
+'info-name':
+- '&eİsim: &f{name}'
+'info-setting':
+- '&e{setting}: {status}'
+'help-page':
+- '&7Sayfa &e{page}&7/&e{pages}'
+'help-page-next':
+- '&7Sayfa &e{page}&7/&e{pages} &8| &7Sonraki sayfa: &e{command}'
+'info-greeting':
+- '&eMesaj: &f{message}'
+'info-visitor-bans':
+- '&eYasaklı oyuncular: &f{count}'
+'visitor-ban-list-entry':
+- '&7- &f{player} &7| Bitiş: &f{expiry}'
+'actionbar-enter-named':
+- '&7Claim: &e{name} &7({owner}) &7| &cPvP: {pvp}'
+'title-enter-subtitle':
+- '&7{owner} adlı oyuncunun claim''i &8| &7PvP: {pvp}'

@@ -33,7 +33,11 @@ class BulkOperationRegressionTest extends ManagerFixture {
         }
         doCallRealMethod().when(plugin).onDisable();AtomicBoolean disabled=new AtomicBoolean();var manager=plugin.getServer().getPluginManager();
         doAnswer(i->{if(disabled.compareAndSet(false,true))plugin.onDisable();return null;}).when(manager).disablePlugin(plugin);
-        Files.createDirectory(dir.resolve("state.json.tmp"));batch.run();
+        // The server stops right after the first claim is removed (1.4.0 no longer rewrites state.json per removal, so the
+        // stop is triggered from the removal itself instead of a failing state write).
+        var stopping=spy(confirmations);when(plugin.getConfirmationManager()).thenReturn(stopping);
+        doAnswer(i->{manager.disablePlugin(plugin);return i.callRealMethod();}).when(stopping).cancelClaim(anyString());
+        batch.run();
         assertTrue(disabled.get());assertEquals(1,claims.getAllClaims().size());
         verify(economy,times(1)).deposit(any(UUID.class),anyDouble());
         assertEquals(1,new ClaimManager(plugin).getAllClaims().size());

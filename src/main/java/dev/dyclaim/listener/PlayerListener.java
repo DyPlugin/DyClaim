@@ -49,7 +49,11 @@ public class PlayerListener implements Listener {
 
         ClaimData fromClaim = plugin.getClaimManager().getClaimAt(worldName, fromCX, fromCZ);
         ClaimData toClaim = plugin.getClaimManager().getClaimAt(worldName, toCX, toCZ);
+        // Walking between two chunks of wilderness is the common case and needs nothing else.
+        if (fromClaim == null && toClaim == null)
+            return;
 
+        var settings = plugin.getAccessManager().settings();
         boolean notices = !plugin.getFeatureManager().noticesHidden(player.getUniqueId());
         if (toClaim != null) {
             boolean shouldShow = false;
@@ -60,13 +64,14 @@ public class PlayerListener implements Listener {
                 shouldShow = true;
             } else if (plugin.getAccessManager().enabled(fromClaim,"pvp") != plugin.getAccessManager().enabled(toClaim,"pvp")) {
                 shouldShow = true;
-            } else if (showNames() && !java.util.Objects.equals(fromClaim.getName(), toClaim.getName())) {
+            } else if (settings.showClaimName && !java.util.Objects.equals(fromClaim.getName(), toClaim.getName())) {
                 // Two named areas of the same owner: crossing between them is worth a notice too.
                 shouldShow = true;
             }
 
             if (shouldShow && notices && plugin.getConfigManager().isShowEnter()) {
-                sendClaimEnterNotification(player, toClaim);
+                sendClaimEnterNotification(player, toClaim, settings);
+                if (fromClaim == null || !fromClaim.getOwnerUUID().equals(toClaim.getOwnerUUID())) playSound(player, settings.enterSound, settings);
             }
             if ((fromClaim == null || !fromClaim.getOwnerUUID().equals(toClaim.getOwnerUUID())) && !toClaim.canManage(player.getUniqueId())) {
                 sendGreeting(player, toClaim);
@@ -75,14 +80,20 @@ public class PlayerListener implements Listener {
 
         if (fromClaim != null && toClaim == null && notices && plugin.getConfigManager().isShowLeave()) {
             String leaveMsg = plugin.getMessageManager().getMessage(player, "actionbar-leave");
-            if (useTitle()) {
+            if (settings.useTitle) {
                 player.sendTitle("", leaveMsg, 5, 30, 10);
             } else if (plugin.getConfigManager().isUseActionbar()) {
                 player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(leaveMsg));
             } else {
                 player.sendMessage(plugin.getMessageManager().getPrefixed(player, "protection-leave"));
             }
+            playSound(player, settings.leaveSound, settings);
         }
+    }
+
+    /** Optional entry and exit sound (notification.sounds); only the moving player hears it. */
+    private static void playSound(Player player, org.bukkit.Sound sound, dev.dyclaim.manager.HotSettings settings) {
+        if (sound != null) player.playSound(player.getLocation(), sound, settings.soundVolume, settings.soundPitch);
     }
 
     /** Owner-written text; colour codes are removed unless the server allows them. */
@@ -96,18 +107,14 @@ public class PlayerListener implements Listener {
                 Map.of("{owner}", claim.getOwnerName(), "{message}", greeting)));
     }
 
-    private void sendClaimEnterNotification(Player player, ClaimData claim) {
-        String lang = plugin.getMessageManager().getPreferredLanguage(player);
-        boolean isTurkish = "tr".equals(lang);
+    private void sendClaimEnterNotification(Player player, ClaimData claim, dev.dyclaim.manager.HotSettings settings) {
+        // The PvP word comes from the player's language file, so every language shows its own ON/OFF text.
+        String pvpStatus = plugin.getMessageManager().getMessage(player, plugin.getAccessManager().enabled(claim,"pvp") ? "notice-pvp-on" : "notice-pvp-off");
 
-        String pvpStatus = !plugin.getAccessManager().enabled(claim,"pvp")
-                ? (isTurkish ? "\u00a7aKapal\u0131" : "\u00a7aOFF")
-                : (isTurkish ? "\u00a7cA\u00e7\u0131k" : "\u00a7cON");
-
-        String name = showNames() ? claim.getName() : null;
+        String name = settings.showClaimName ? claim.getName() : null;
         Map<String, String> values = name == null ? Map.of("{owner}", claim.getOwnerName(), "{pvp}", pvpStatus)
                 : Map.of("{owner}", claim.getOwnerName(), "{pvp}", pvpStatus, "{name}", name);
-        if (useTitle()) {
+        if (settings.useTitle) {
             player.sendTitle(plugin.getMessageManager().getMessage(player, name == null ? "title-enter" : "title-enter-named", values),
                     plugin.getMessageManager().getMessage(player, "title-enter-subtitle", values), 5, 30, 10);
         } else if (plugin.getConfigManager().isUseActionbar()) {
@@ -117,8 +124,4 @@ public class PlayerListener implements Listener {
             player.sendMessage(plugin.getMessageManager().getPrefixed(player, name == null ? "protection-enter" : "protection-enter-named", values));
         }
     }
-
-    private boolean showNames() { return plugin.getConfigManager().values().getBoolean("notification.show-claim-name", true); }
-    private boolean useTitle() { return plugin.getConfigManager().values().getBoolean("notification.use-title", false); }
 }
-

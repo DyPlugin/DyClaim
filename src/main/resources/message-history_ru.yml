@@ -1,0 +1,72 @@
+# Texts shipped by earlier DyClaim versions. A server file still holding one of
+# these exact texts receives the current default; edited texts are never replaced.
+'info-header':
+- '&7&m----------&r {prefix} &eИнформация о привате &7&m----------'
+'info-owner':
+- '&eВладелец: &f{owner}'
+'info-chunk':
+- '&eЧанк: &f{chunk}'
+'info-world':
+- '&eМир: &f{world}'
+'info-date':
+- '&eДата привата: &f{date}'
+'info-pvp':
+- '&ePvP: {status}'
+'info-explosion':
+- '&eВзрывы: {status}'
+'info-mob':
+- '&eПоявление мобов: {status}'
+'info-trusted':
+- '&eДоверенные игроки: &f{trusted}'
+'info-footer':
+- '&7&m---------------------------------'
+'list-header':
+- '&7&m----------&r {prefix} &eВаши приваты &7&m----------'
+'list-footer':
+- '&eВсего: &f{count}/{max}'
+'actionbar-enter':
+- '&7Приват: &a{owner} &7| &cPvP: {pvp}'
+'trust-list-entry':
+- '&7- &f{player}'
+'help-header':
+- '&7&m----------&r {prefix} &eПомощь &7&m----------'
+'help-footer':
+- '&7&m---------------------------------'
+'admin-help-header':
+- '&7&m----------&r {prefix} &eПомощь администратора &7&m----------'
+'admin-help-footer':
+- '&7&m---------------------------------'
+'claim-coowner':
+- '&eСовладелец: {player}'
+'claim-market':
+- '&eПродаётся: {price}'
+'trust-list-clan':
+- '&7- &eКлан: &f{clan}'
+'trust-list-group':
+- '&7- &eГруппа: &f{group}'
+'info-name':
+- '&eНазвание: &f{name}'
+'info-setting':
+- '&e{setting}: {status}'
+'info-setting-locked':
+- '&7{setting}: заблокировано сервером.'
+'info-custom-spawn':
+- '&eТочка телепорта: &aустановлена'
+'info-access':
+- '&7Ваш доступ: &f{role} &7| &f{rights}'
+'info-access-expiry':
+- '&7Ваше доверие закончится через: &f{remaining}'
+'help-page':
+- '&7Страница &e{page}&7/&e{pages}'
+'help-page-next':
+- '&7Страница &e{page}&7/&e{pages} &8| &7Далее: &e{command}'
+'info-greeting':
+- '&eСообщение: &f{message}'
+'info-visitor-bans':
+- '&eЗаблокированные игроки: &f{count}'
+'visitor-ban-list-entry':
+- '&7- &f{player} &7| До: &f{expiry}'
+'actionbar-enter-named':
+- '&7Приват: &e{name} &7({owner}) &7| &cPvP: {pvp}'
+'title-enter-subtitle':
+- '&7Приват {owner} &8| &7PvP: {pvp}'
