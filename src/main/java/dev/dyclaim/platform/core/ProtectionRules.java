@@ -30,6 +30,8 @@ public final class ProtectionRules {
             case "mob-spawning"->!config.bool("protection.mob-griefing-disabled",true);
             // Visitors could always walk into claims; a claim is closed only when its owner or the server says so.
             case "visitor-entry"->true;
+            // Item pickup and ender pearls were never restricted before 1.5.0, so they stay allowed until someone turns them off.
+            case "visitor-pickup","visitor-pearls"->true;
             default->false;
         };
     }

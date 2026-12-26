@@ -73,6 +73,9 @@ permissions:
       dyclaim.message: true
       dyclaim.ban: true
       dyclaim.map: true
+      dyclaim.radius: true
+      dyclaim.unstuck: true
+      dyclaim.visitors: true
   dyclaim.admin:
     description: All admin permissions
     default: op
@@ -156,3 +159,12 @@ permissions:
   dyclaim.fly:
     default: op
     description: Fly inside your own claims, and claims you can build in, with /claim fly
+  dyclaim.radius:
+    default: true
+    description: Claim the free chunks around you with /claim radius
+  dyclaim.unstuck:
+    default: true
+    description: Leave a claim you are trapped in with /claim unstuck
+  dyclaim.visitors:
+    default: true
+    description: See recent visitors of your claims while the visitor log is on

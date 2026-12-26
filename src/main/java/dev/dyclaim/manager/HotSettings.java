@@ -14,7 +14,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class HotSettings {
     public final boolean externalFire,externalFluid,crossOwnerPistons,crossOwnerHoppers,crossOwnerDispensers,externalGrowth,externalRedstone,
             farmlandVisitors,farmlandMobs,permissionGroups,bypassDefault,claimMessages,messageColors,entryBans,warnings,resetWarningsOnExit,
-            useTitle,showClaimName,noticeToggle,petProtection,denialActionbar;
+            useTitle,showClaimName,noticeToggle,petProtection,denialActionbar,visitorLog;
+    /** Built-in and configured block and entity rules (protection.type-lists), answered once per type. */
+    public final dev.dyclaim.platform.core.TypeRules types;
+    /** protection.mobs.remove-on-entry, read once instead of for every scanned mob. */
+    public final boolean sweepKeepsNamed,sweepKeepsTamed;
+    public final String sweepScope;
+    public final dev.dyclaim.platform.core.TypeRules.Names sweepIncluded,sweepExcluded;
+    public final int visitorLogEntries;
     /** Minimum milliseconds between two protection messages to one player; 0 sends every message. */
     public final long denialCooldownMillis;
     /** Entry and exit sounds; null when notification.sounds is off or the sound name is unknown on this server. */
@@ -51,6 +58,15 @@ public final class HotSettings {
         showClaimName=values.getBoolean("notification.show-claim-name",true);
         noticeToggle=values.getBoolean("notification.player-toggle",true);
         petProtection=values.getBoolean("protection.pets.protect-from-players",false);
+        visitorLog=values.getBoolean("visitor-log.enabled",false);
+        visitorLogEntries=Math.max(1,Math.min(50,values.getInt("visitor-log.entries",10)));
+        String lists="protection.type-lists.",sweep="protection.mobs.remove-on-entry.";
+        types=new dev.dyclaim.platform.core.TypeRules(values.getStringList(lists+"protect-blocks"),values.getStringList(lists+"open-blocks"),
+                values.getStringList(lists+"protect-entities"),values.getStringList(lists+"open-entities"));
+        sweepKeepsNamed=values.getBoolean(sweep+"protect-named");sweepKeepsTamed=values.getBoolean(sweep+"protect-tamed");
+        sweepScope=values.getString(sweep+"entity-scope","hostile");
+        sweepIncluded=new dev.dyclaim.platform.core.TypeRules.Names(values.getStringList(sweep+"included-types"));
+        sweepExcluded=new dev.dyclaim.platform.core.TypeRules.Names(values.getStringList(sweep+"excluded-types"));
         denialActionbar="actionbar".equalsIgnoreCase(values.getString("protection-messages.display","chat"));
         denialCooldownMillis=Math.max(0,values.getLong("protection-messages.cooldown-ms",0));
         boolean sounds=values.getBoolean("notification.sounds.enabled",false);

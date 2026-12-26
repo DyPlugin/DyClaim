@@ -27,6 +27,15 @@ public class FeatureManager implements Listener {
         public Map<UUID,String> languages=new java.util.concurrent.ConcurrentHashMap<>();
         /** Players who turned claim entry and exit notices off with /claim notices. */
         public Set<UUID> quietNotices=java.util.concurrent.ConcurrentHashMap.newKeySet();
+        /** Latest visitors by claim owner, newest first; only filled while visitor-log.enabled is on. */
+        public Map<UUID,List<Visit>> visits=new java.util.concurrent.ConcurrentHashMap<>();
+    }
+    public static class Visit { public UUID player; public String name; public long at; public String world; public int x,z; }
+    /** One running /claim radius: the chunks still to do and what was done so far. */
+    private static final class AreaClaim {
+        final World world;final Deque<int[]> queue;final int wanted;final double price;final boolean paid;final long generation;
+        int claimed;double spent;String reason;
+        AreaClaim(World world,List<int[]> chunks,double price,boolean paid,long generation){this.world=world;queue=new ArrayDeque<>(chunks);wanted=chunks.size();this.price=price;this.paid=paid;this.generation=generation;}
     }
     private final DyClaim plugin;
     private final Path stateFile;
@@ -35,6 +44,9 @@ public class FeatureManager implements Listener {
     private final Set<UUID> auto=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Map<UUID,Long> autoAttempt=new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<UUID,Long> banNotice=new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID,AreaClaim> areas=new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID,BukkitTask> unstuck=new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<UUID,Long> unstuckUsed=new java.util.concurrent.ConcurrentHashMap<>();
     private BukkitTask mobTask,purgeTask;
     private dev.dyclaim.platform.RegionalMobSweep regionalMobs;
     private volatile long purgeGeneration;
@@ -59,12 +71,14 @@ public class FeatureManager implements Listener {
         state.warnings=new java.util.concurrent.ConcurrentHashMap<>(state.warnings);
         // State files from 1.2.1 and older have no notice choices; nobody has turned notices off yet.
         Set<UUID> quiet=java.util.concurrent.ConcurrentHashMap.newKeySet();if(state.quietNotices!=null)state.quietNotices.stream().filter(Objects::nonNull).forEach(quiet::add);state.quietNotices=quiet;
+        Map<UUID,List<Visit>> visits=new java.util.concurrent.ConcurrentHashMap<>();
+        if(state.visits!=null)state.visits.forEach((owner,list)->{if(owner!=null&&list!=null)visits.put(owner,list.stream().filter(v->v!=null&&v.player!=null&&v.name!=null&&v.world!=null).toList());});
+        state.visits=visits;
         flight=new ClaimFlight(plugin);
         for(Player player:Bukkit.getOnlinePlayers())recordSeen(player);
         regionalEjection=new dev.dyclaim.platform.RegionalEjection(plugin,plugin.getPlatformTasks(),(world,x,z)->{
             if(!world.isChunkLoaded(x,z)||plugin.getClaimManager().isChunkClaimed(world.getName(),x,z))return null;
-            Location loc=new Location(world,x*16+8.5,world.getHighestBlockYAt(x*16+8,z*16+8)+1,z*16+8.5);
-            return TeleportManager.safe(loc)?loc:null;
+            return TeleportManager.surface(world,x*16+8,z*16+8);
         },this::entryBanned);
     }
     public void save(){try{AtomicJson.write(stateFile,state);}catch(IOException ex){plugin.getServer().getPluginManager().disablePlugin(plugin);throw new IllegalStateException("State write failed",ex);}}
@@ -142,10 +156,16 @@ public class FeatureManager implements Listener {
                     else trust(p,args);
                 }
                 case "untrust","guvensil","güvensil" -> untrust(p,args);
-                case "trustlist","guvenliste","güvenliste" -> trustList(p);
+                case "trustlist","guvenliste","güvenliste" -> trustList(p,args);
                 case "trustall","guvenhepsi","güvenhepsi" -> trustAll(p,args,true);
                 case "untrustall","guvensilhepsi","güvensilhepsi" -> trustAll(p,args,false);
                 case "map","harita" -> map(p);
+                case "radius","yaricap","yarıçap" -> area(p,args);
+                case "unstuck","kurtar" -> unstuck(p,args);
+                case "visitors","ziyaretciler","ziyaretçiler" -> visitors(p);
+                case "redstone","kiziltas","kızıltaş" -> toggle(p,"visitor-redstone");
+                case "pickup","toplama" -> toggle(p,"visitor-pickup");
+                case "pearls","inci","inciler" -> toggle(p,"visitor-pearls");
                 case "villager","koylu","köylü" -> toggle(p,"villager-player-damage");
                 case "doors","kapi","kapı" -> toggle(p,"visitor-doors");
                 case "trapdoors","tuzakkapisi","tuzakkapısı" -> toggle(p,"visitor-trapdoors");
@@ -223,8 +243,7 @@ public class FeatureManager implements Listener {
     }
     private UUID known(String name) {
         Player online=Bukkit.getPlayerExact(name);if(online!=null)return online.getUniqueId();
-        for(OfflinePlayer offline:Bukkit.getOfflinePlayers())if(name.equalsIgnoreCase(offline.getName()))return offline.getUniqueId();
-        return null;
+        return OfflineNames.find(plugin.getServer(),name);
     }
     private long duration(String input,boolean unlimited) {
         return Rules.expiry(input,now(),unlimited?Long.MAX_VALUE:plugin.getConfigManager().values().getLong("trust.maximum-duration-days")*86_400_000L,true);
@@ -324,24 +343,158 @@ public class FeatureManager implements Listener {
         if(!c.changeTrustPermission(uuid,args[2],args[3].equals("allow"))){send(p,"trust-not-found",Map.of("{player}",args[1]));return;}
         invalidate(c);plugin.getClaimManager().saveAll();send(p,"operation-success");
     }
-    private void trustList(Player p) {
+    /** Twenty entries per page; the list used to stop after twenty without saying so. */
+    private void trustList(Player p,String[] args) {
         if(!permission(p,"dyclaim.trust"))return;ClaimData c=owned(p,false);if(c==null)return;
-        ClaimData view=c.snapshot();
-        display(p,"trust-list-header");int count=0;
+        int page=args.length<2?1:Integer.parseInt(args[1]);if(page<1||args.length>2)throw new IllegalArgumentException("page");
+        ClaimData view=c.snapshot();boolean tr="tr".equals(plugin.getMessageManager().getPreferredLanguage(p));
+        List<Runnable> rows=new ArrayList<>();
         for(var entry:view.getTrustGrants().entrySet()) {
-            if(entry.getValue().expiresAt!=0&&entry.getValue().expiresAt<=now())continue;
-            if(count++>=20)break;
-            String name=Bukkit.getOfflinePlayer(entry.getKey()).getName();
-            display(p,"trust-list-entry",Map.of("{player}",name==null?entry.getKey().toString():name));
-            if(entry.getValue().expiresAt!=0||!entry.getValue().permissions.containsAll(TrustGrant.RIGHTS))
-                display(p,"trust-list-details",Map.of("{rights}",String.join(", ",entry.getValue().permissions.stream().sorted().map(right->dev.dyclaim.util.CommandWords.display(right,"tr".equals(plugin.getMessageManager().getPreferredLanguage(p)))).toList()),"{expiry}",entry.getValue().expiresAt==0?dev.dyclaim.util.CommandWords.display("permanent","tr".equals(plugin.getMessageManager().getPreferredLanguage(p))):displayDate(entry.getValue().expiresAt)));
+            TrustGrant grant=entry.getValue();if(grant.expiresAt!=0&&grant.expiresAt<=now())continue;
+            rows.add(()->{
+                String name=Bukkit.getOfflinePlayer(entry.getKey()).getName();
+                display(p,"trust-list-entry",Map.of("{player}",name==null?entry.getKey().toString():name));
+                if(grant.expiresAt!=0||!grant.permissions.containsAll(TrustGrant.RIGHTS))
+                    display(p,"trust-list-details",Map.of("{rights}",String.join(", ",grant.permissions.stream().sorted().map(right->dev.dyclaim.util.CommandWords.display(right,tr)).toList()),"{expiry}",grant.expiresAt==0?dev.dyclaim.util.CommandWords.display("permanent",tr):displayDate(grant.expiresAt)));
+            });
         }
-        for(String clan:view.getClanGrants().keySet()){
-            if(count++>=20)break;
+        for(String clan:view.getClanGrants().keySet())rows.add(()->{
             if(clan.startsWith(GroupTrust.KEY))display(p,"trust-list-group",Map.of("{group}",clan.substring(GroupTrust.KEY.length())));
             else display(p,"trust-list-clan",Map.of("{clan}",clan));
+        });
+        display(p,"trust-list-header");
+        if(rows.isEmpty()){display(p,"trust-list-empty");return;}
+        int pages=(rows.size()+19)/20;page=Math.min(page,pages);
+        rows.subList((page-1)*20,Math.min(rows.size(),page*20)).forEach(Runnable::run);
+        if(pages>1)display(p,page<pages?"help-page-next":"help-page",Map.of("{page}",String.valueOf(page),"{pages}",String.valueOf(pages),"{command}","/claim "+(tr?"güvenliste ":"trustlist ")+(page+1)));
+    }
+    /**
+     * /claim radius: claims the free chunks of a square around the player, nearest first and one per tick, each through the
+     * same rules, price and payment journal as /claim. Chunks that are taken or refused are left out.
+     */
+    private void area(Player p,String[] args) {
+        if(!permission(p,"dyclaim.claim")||!permission(p,"dyclaim.radius"))return;
+        if(!enabled("claim-radius.enabled")){send(p,"feature-disabled");return;}
+        int maximum=plugin.getConfigManager().values().getInt("claim-radius.maximum-radius",2);
+        int radius=args.length==2&&args[1].matches("[0-9]{1,3}")?Integer.parseInt(args[1]):0;
+        if(radius<1||radius>maximum){send(p,"radius-usage",Map.of("{max}",String.valueOf(maximum)));return;}
+        if(areas.containsKey(p.getUniqueId())){send(p,"radius-running");return;}
+        if(plugin.getCooldownManager().hasCooldown(p.getUniqueId())){send(p,"acquire-cooldown");return;}
+        AcquisitionRules rules=plugin.getAcquisitionRules();
+        Location at=p.getLocation();World world=at.getWorld();int cx=at.getBlockX()>>4,cz=at.getBlockZ()>>4;
+        int allowed=rules.remaining(p,world.getName());if(allowed<=0){send(p,"acquire-limit");return;}
+        List<int[]> chosen=new ArrayList<>();String rejection=null;
+        for(int ring=0;ring<=radius;ring++)for(int dx=-ring;dx<=ring;dx++)for(int dz=-ring;dz<=ring;dz++){
+            if(Math.max(Math.abs(dx),Math.abs(dz))!=ring||chosen.size()>=allowed)continue;int x=cx+dx,z=cz+dz;
+            if(plugin.getClaimManager().isChunkClaimed(world.getName(),x,z))continue;
+            // A chunk of another Folia region is checked later, on the thread that owns it.
+            if(plugin.getPlatformTasks().ownsRegion(world,x,z)){String refused=rules.check(p,world.getChunkAt(x,z),null,false);if(refused!=null){rejection=refused;continue;}}
+            chosen.add(new int[]{x,z});
         }
-        if(count==0)display(p,"trust-list-empty");
+        if(chosen.isEmpty()){send(p,rejection==null?"radius-nothing":rejection);return;}
+        boolean paid=plugin.getEconomyManager().isEnabled();double price=paid?rules.price(world.getName()):0,total=Rules.money(price*chosen.size());
+        String cost=plugin.getEconomyManager().formatMoney(total);
+        if(total>0&&!plugin.getEconomyManager().hasEnough(p,total)){send(p,"claim-no-money",Map.of("{price}",cost));return;}
+        send(p,paid?"radius-confirm":"radius-confirm-free",Map.of("{count}",String.valueOf(chosen.size()),"{price}",cost));
+        Runnable execute=()->{
+            if(!p.isOnline()||!p.hasPermission("dyclaim.claim")||!p.hasPermission("dyclaim.radius")||!enabled("claim-radius.enabled")||areaPriceChanged(world,paid,price)){send(p,"operation-changed");return;}
+            AreaClaim run=new AreaClaim(world,chosen,price,paid,purgeGeneration);
+            if(areas.putIfAbsent(p.getUniqueId(),run)!=null){send(p,"radius-running");return;}
+            areaStep(p,run);
+        };
+        if(enabled("confirmations.required.claim"))plugin.getConfirmationManager().addPending(p.getUniqueId(),ConfirmationManager.ActionType.CLAIM,plugin.getClaimManager().getChunkKey(world.getName(),cx,cz),uuid->execute.run(),uuid->send(p,"confirm-cancelled"));
+        else execute.run();
+    }
+    private boolean areaPriceChanged(World world,boolean paid,double price){return paid!=plugin.getEconomyManager().isEnabled()||Double.compare(price,paid?plugin.getAcquisitionRules().price(world.getName()):0)!=0;}
+    /** Runs on the player's thread; only the claim itself moves to the chunk's region on Folia. */
+    private void areaStep(Player p,AreaClaim run) {
+        if(areas.get(p.getUniqueId())!=run)return;
+        if(run.generation!=purgeGeneration||!p.isOnline()||areaPriceChanged(run.world,run.paid,run.price)){run.reason="operation-changed";run.queue.clear();}
+        int[] at=run.queue.poll();
+        if(at==null){
+            areas.remove(p.getUniqueId(),run);
+            send(p,run.paid?"radius-done":"radius-done-free",Map.of("{count}",String.valueOf(run.claimed),"{wanted}",String.valueOf(run.wanted),"{price}",plugin.getEconomyManager().formatMoney(run.spent)));
+            if(run.reason!=null)send(p,run.reason,Map.of("{price}",plugin.getEconomyManager().formatMoney(run.price)));
+            if(run.claimed>0&&enabled("visualization.show-after-claim"))plugin.getChunkVisualizer().showChunkBorders(p);
+            return;
+        }
+        var tasks=plugin.getPlatformTasks();
+        Runnable claim=()->{
+            try{areaAcquire(p,run,at[0],at[1]);}
+            catch(RuntimeException failure){run.reason="transaction-failed";run.queue.clear();plugin.getLogger().severe("Radius claim failed: "+failure.getMessage());}
+            tasks.entityLater(p,()->areaStep(p,run),()->areas.remove(p.getUniqueId(),run),1);
+        };
+        if(tasks.ownsRegion(run.world,at[0],at[1]))claim.run();else tasks.regionLater(run.world,at[0],at[1],claim,1);
+    }
+    private void areaAcquire(Player p,AreaClaim run,int x,int z) {
+        if(run.price>0&&!plugin.getEconomyManager().hasEnough(p,run.price)){run.reason="claim-no-money";run.queue.clear();return;}
+        Chunk chunk=run.world.getChunkAt(x,z);
+        try(var admission=plugin.getAcquisitionRules().reserve(p,chunk,null,false)){
+            if(admission.rejection()!=null){
+                run.reason=admission.rejection();
+                // These refuse every other chunk as well.
+                if(Set.of("acquire-limit","claim-banned","claiming-disabled","world-blacklisted").contains(run.reason))run.queue.clear();
+                return;
+            }
+            boolean done=plugin.getTransactionManager().execute(admission.transaction(),"claim",plugin.getClaimManager().getChunkKey(chunk),p.getUniqueId(),null,run.price,0,()->{
+                if(!plugin.getClaimManager().claimChunk(p,chunk))throw new IllegalStateException("Chunk occupied");
+            });
+            if(!done){run.reason="transaction-failed";run.queue.clear();return;}
+        }
+        run.claimed++;run.spent=Rules.money(run.spent+run.price);
+        plugin.getCooldownManager().setCooldown(p.getUniqueId(),run.claimed);
+    }
+    /** Someone who may not build where they stand: the only players /claim unstuck is for. */
+    private boolean stuck(Player p,ClaimData c){return !plugin.getAccessManager().allows(p,c,"build");}
+    /** /claim unstuck: a way out for players trapped in someone else's claim. Moving and fighting cancel the wait. */
+    private void unstuck(Player p,String[] args) {
+        if(!permission(p,"dyclaim.unstuck"))return;
+        if(!enabled("unstuck.enabled")){send(p,"feature-disabled");return;}
+        if(args.length!=1)throw new IllegalArgumentException("unstuck");
+        UUID uuid=p.getUniqueId();
+        if(unstuck.containsKey(uuid)){send(p,"unstuck-pending");return;}
+        ClaimData c=claimAt(p.getLocation());if(c==null||!stuck(p,c)){send(p,"unstuck-not-needed");return;}
+        var values=plugin.getConfigManager().values();
+        long left=unstuckUsed.getOrDefault(uuid,0L)+values.getLong("unstuck.cooldown-seconds",300)*1000-now();
+        if(left>0){send(p,"unstuck-cooldown",Map.of("{seconds}",String.valueOf((left+999)/1000)));return;}
+        long warmup=values.getLong("unstuck.warmup-seconds",10);
+        if(warmup<=0){release(p);return;}
+        send(p,"unstuck-warmup",Map.of("{seconds}",String.valueOf(warmup)));
+        unstuck.put(uuid,plugin.getPlatformTasks().playerLater(p,()->{if(unstuck.remove(uuid)!=null&&p.isOnline())release(p);},warmup*20));
+    }
+    private void release(Player p) {
+        ClaimData c=claimAt(p.getLocation());if(c==null||!stuck(p,c)){send(p,"unstuck-not-needed");return;}
+        leave(p,c,this::stuck,()->{unstuckUsed.put(p.getUniqueId(),now());send(p,"unstuck-success");});
+    }
+    private void stopUnstuck(Player p,boolean notify){BukkitTask task=unstuck.remove(p.getUniqueId());if(task!=null){task.cancel();if(notify)send(p,"unstuck-cancelled");}}
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void combat(org.bukkit.event.entity.EntityDamageByEntityEvent event){
+        if(unstuck.isEmpty())return;
+        if(event.getEntity() instanceof Player victim)stopUnstuck(victim,true);
+        if(event.getDamager() instanceof Player attacker)stopUnstuck(attacker,true);
+    }
+    /** visitor-log: remembers who came into an owner's claims. Staff and the claim's own people are not recorded. */
+    private void logVisit(Player p,ClaimData from,ClaimData to) {
+        HotSettings settings=plugin.getAccessManager().settings();
+        if(!settings.visitorLog||to.isServerClaim()||(from!=null&&from.getOwnerUUID().equals(to.getOwnerUUID()))||to.canManage(p.getUniqueId())||p.hasPermission("dyclaim.admin"))return;
+        Visit visit=new Visit();visit.player=p.getUniqueId();visit.name=p.getName();visit.at=now();visit.world=to.getWorld();visit.x=to.getChunkX();visit.z=to.getChunkZ();
+        // The list is replaced as a whole, so the background state writer never sees it half changed.
+        state.visits.compute(to.getOwnerUUID(),(owner,old)->{
+            List<Visit> list=new ArrayList<>();list.add(visit);
+            if(old!=null)for(Visit earlier:old)if(list.size()<settings.visitorLogEntries&&!earlier.player.equals(visit.player))list.add(earlier);
+            return List.copyOf(list);
+        });
+    }
+    private void visitors(Player p) {
+        if(!permission(p,"dyclaim.visitors"))return;
+        if(!plugin.getAccessManager().settings().visitorLog){send(p,"feature-disabled");return;}
+        List<Visit> list=state.visits.getOrDefault(p.getUniqueId(),List.of());
+        if(list.isEmpty()){display(p,"visitor-log-empty");return;}
+        display(p,"visitor-log-header");
+        for(Visit visit:list){
+            ClaimData c=plugin.getClaimManager().getClaimAt(visit.world,visit.x,visit.z);
+            String place=c!=null&&c.getName()!=null&&c.canManage(p.getUniqueId())?c.getName():visit.x+", "+visit.z;
+            display(p,"visitor-log-entry",Map.of("{player}",visit.name,"{date}",displayDate(visit.at),"{world}",visit.world,"{claim}",place));
+        }
     }
     private boolean unchanged(ClaimData c,UUID id,long revision,UUID owner) {
         return sameSnapshot(c,id,revision,owner)&&!plugin.getTransactionManager().isLocked(c.getChunkKey());
@@ -569,7 +722,7 @@ public class FeatureManager implements Listener {
         if(c.getName()!=null)display(p,"info-name",Map.of("{name}",c.getName()));
         if(c.getGreeting()!=null&&enabled("claim-messages.enabled"))display(p,"info-greeting",Map.of("{message}",enabled("claim-messages.allow-colors")?MessageManager.colorize(c.getGreeting()):c.getGreeting().replace("&","")));
         if(c.getCoowner()!=null)display(p,"claim-coowner",Map.of("{player}",Objects.toString(Bukkit.getOfflinePlayer(c.getCoowner()).getName(),c.getCoowner().toString())));
-        for(String key:List.of("pvp","explosions","mob-explosions","mob-spawning","villager-player-damage","visitor-doors","visitor-trapdoors","visitor-containers","fire-spread","visitor-entry")) {
+        for(String key:List.of("pvp","explosions","mob-explosions","mob-spawning","villager-player-damage","visitor-doors","visitor-trapdoors","visitor-containers","visitor-redstone","visitor-pickup","visitor-pearls","fire-spread","visitor-entry")) {
             var value=plugin.getAccessManager().policy(c,key);
             String status=plugin.getMessageManager().getMessage(p,value.enabled()?"state-enabled":"state-disabled");
             String legacy=switch(key){case "pvp"->"info-pvp";case "explosions"->"info-explosion";case "mob-spawning"->"info-mob";default->null;};
@@ -623,13 +776,13 @@ public class FeatureManager implements Listener {
     private boolean admin(Player p,String[] args) {
         if(args.length<2)return false;
         String sub=args[1].toLowerCase(Locale.ROOT);
-        if(!Set.of("bypass","koruma-atla","ban","yasakla","unban","yasakkaldir","purge","temizle","transactions","islemler","give","ver","delete","sil","bulksell","toplusat","server","sunucu").contains(sub))return false;
+        if(!Set.of("bypass","koruma-atla","ban","yasakla","unban","yasakkaldir","yasakkaldır","purge","temizle","transactions","islemler","işlemler","give","ver","delete","sil","bulksell","toplusat","server","sunucu").contains(sub))return false;
         if(!permission(p,"dyclaim.admin"))return true;
         switch(sub) {
             case "bypass","koruma-atla" -> {if(!permission(p,"dyclaim.admin.bypass"))return true;boolean value=args.length<3?!plugin.getAccessManager().bypass(p):parseToggle(args[2]);plugin.getAccessManager().setBypass(p,value);send(p,value?"bypass-enabled":"bypass-disabled");}
             case "ban","yasakla" -> {if(!enabled("admin.claim-bans.enabled")){send(p,"feature-disabled");return true;}if(args.length<4){send(p,"ban-usage");return true;}UUID target=known(args[2]);if(target==null){send(p,"admin-player-not-found");return true;}state.bans.put(target,duration(args[3],true));save();send(p,"operation-success");}
-            case "unban","yasakkaldir" -> {if(args.length!=3){send(p,"ban-usage");return true;}UUID target=known(args[2]);if(target==null){send(p,"admin-player-not-found");return true;}state.bans.remove(target);save();send(p,"operation-success");}
-            case "transactions","islemler" -> {
+            case "unban","yasakkaldir","yasakkaldır" -> {if(args.length!=3){send(p,"ban-usage");return true;}UUID target=known(args[2]);if(target==null){send(p,"admin-player-not-found");return true;}state.bans.remove(target);save();send(p,"operation-success");}
+            case "transactions","islemler","işlemler" -> {
                 var entries=plugin.getTransactionManager().unresolved();
                 if(entries.isEmpty())send(p,"transactions-empty");
                 else {send(p,"transactions-header");for(var entry:entries)send(p,"transactions-entry",Map.of("{id}",entry.id.toString(),"{chunk}",entry.chunk,"{stage}",entry.stage.toString()));}
@@ -813,19 +966,21 @@ public class FeatureManager implements Listener {
     private boolean closedToVisitor(Player p,ClaimData c){
         return !plugin.getAccessManager().enabled(c,"visitor-entry")&&!p.hasPermission("dyclaim.admin")&&!p.hasPermission("dyclaim.ban.exempt")&&!plugin.getAccessManager().member(p,c);
     }
-    private void eject(Player p,ClaimData c) {
-        if(plugin.getPlatformTasks().isRegionThreaded()){regionalEjection.start(p,c);return;}
+    private void eject(Player p,ClaimData c) {leave(p,c,this::entryBanned,null);}
+    /** Moves the player to the nearest loaded unclaimed chunk with a safe spot; {@code done} runs after a successful move. */
+    private void leave(Player p,ClaimData c,java.util.function.BiPredicate<Player,ClaimData> eligible,Runnable done) {
+        if(plugin.getPlatformTasks().isRegionThreaded()){regionalEjection.start(p,c,eligible,done);return;}
         World world=p.getWorld();
         for(int radius=1;radius<=8;radius++)for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++) {
             if(Math.abs(dx)!=radius&&Math.abs(dz)!=radius)continue;int x=c.getChunkX()+dx,z=c.getChunkZ()+dz;
             if(!world.isChunkLoaded(x,z)||plugin.getClaimManager().isChunkClaimed(world.getName(),x,z))continue;
-            Location loc=new Location(world,x*16+8.5,world.getHighestBlockYAt(x*16+8,z*16+8)+1,z*16+8.5);
-            if(TeleportManager.safe(loc)){p.teleport(loc);return;}
+            Location loc=TeleportManager.surface(world,x*16+8,z*16+8);
+            if(loc!=null){if(p.teleport(loc)&&done!=null)done.run();return;}
         }
         send(p,"entry-exit-unavailable");
     }
     @EventHandler public void join(PlayerJoinEvent event){recordSeen(event.getPlayer());saveSoon();ClaimData c=plugin.getClaimManager().getClaimAt(event.getPlayer().getLocation().getChunk());if(c!=null&&entryBanned(event.getPlayer(),c))eject(event.getPlayer(),c);}
-    @EventHandler public void quit(PlayerQuitEvent event){Player p=event.getPlayer();plugin.getMessageManager().forget(p.getUniqueId());recordSeen(p);auto.remove(p.getUniqueId());autoAttempt.remove(p.getUniqueId());banNotice.remove(p.getUniqueId());plugin.getConfirmationManager().cancelPending(p.getUniqueId());plugin.getAccessManager().quit(p.getUniqueId());plugin.getChunkVisualizer().cleanupPlayer(p);flight.quit(p);saveSoon();}
+    @EventHandler public void quit(PlayerQuitEvent event){Player p=event.getPlayer();plugin.getMessageManager().forget(p.getUniqueId());recordSeen(p);auto.remove(p.getUniqueId());autoAttempt.remove(p.getUniqueId());banNotice.remove(p.getUniqueId());areas.remove(p.getUniqueId());stopUnstuck(p,false);plugin.getConfirmationManager().cancelPending(p.getUniqueId());plugin.getAccessManager().quit(p.getUniqueId());plugin.getChunkVisualizer().cleanupPlayer(p);flight.quit(p);saveSoon();}
     @EventHandler public void world(PlayerChangedWorldEvent event){auto.remove(event.getPlayer().getUniqueId());plugin.getChunkVisualizer().cleanupPlayer(event.getPlayer());}
     @EventHandler public void respawn(PlayerRespawnEvent event){Player p=event.getPlayer();if(flight.active(p.getUniqueId()))plugin.getPlatformTasks().playerLater(p,()->{if(p.isOnline())flight.update(p,claimAt(p.getLocation()),this::send);},1);}
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true) public void fall(org.bukkit.event.entity.EntityDamageEvent event){
@@ -842,20 +997,41 @@ public class FeatureManager implements Listener {
         if(!(event instanceof PlayerTeleportEvent)&&origin.getBlockX()==destination.getBlockX()&&origin.getBlockY()==destination.getBlockY()
                 &&origin.getBlockZ()==destination.getBlockZ()&&origin.getWorld()==destination.getWorld())return;
         Player p=event.getPlayer();ClaimData to=claimAt(destination);
+        if(!unstuck.isEmpty())stopUnstuck(p,true);
         if(to!=null&&entryBanned(p,to)){
             ClaimData from=claimAt(event.getFrom());if(from!=to)event.setCancelled(true);else plugin.getPlatformTasks().playerLater(p,()->eject(p,to),1);
-            // Movement fires many times per second; tell the visitor at most every few seconds.
-            if(now()-banNotice.getOrDefault(p.getUniqueId(),0L)>3000){
-                if(visitorBanned(p,to)){banNotice.put(p.getUniqueId(),now());send(p,"visitor-ban-entry",Map.of("{owner}",to.getOwnerName()));}
-                else if(closedToVisitor(p,to)){banNotice.put(p.getUniqueId(),now());send(p,"visitor-entry-closed",Map.of("{owner}",to.getOwnerName()));}
-            }
+            tellBanned(p,to);
+        }
+    }
+    /** Movement fires many times per second; tell the visitor at most every few seconds. */
+    private void tellBanned(Player p,ClaimData to){
+        if(now()-banNotice.getOrDefault(p.getUniqueId(),0L)<=3000)return;
+        if(visitorBanned(p,to)){banNotice.put(p.getUniqueId(),now());send(p,"visitor-ban-entry",Map.of("{owner}",to.getOwnerName()));}
+        else if(closedToVisitor(p,to)){banNotice.put(p.getUniqueId(),now());send(p,"visitor-entry-closed",Map.of("{owner}",to.getOwnerName()));}
+    }
+    /**
+     * Passengers of minecarts, and of boats steered by someone else, fire no movement event of their own. They are put
+     * down and moved out one tick after the vehicle carried them into a claim they may not enter.
+     */
+    @EventHandler(priority=EventPriority.MONITOR) public void ride(org.bukkit.event.vehicle.VehicleMoveEvent event){
+        Location from=event.getFrom(),to=event.getTo();
+        if((from.getBlockX()>>4)==(to.getBlockX()>>4)&&(from.getBlockZ()>>4)==(to.getBlockZ()>>4)&&from.getWorld()==to.getWorld())return;
+        List<Entity> passengers=event.getVehicle().getPassengers();if(passengers.isEmpty())return;
+        ClaimData claim=claimAt(to);if(claim==null)return;
+        for(Entity passenger:passengers)if(passenger instanceof Player p){
+            if(!entryBanned(p,claim)){logVisit(p,claimAt(from),claim);continue;}
+            tellBanned(p,claim);
+            plugin.getPlatformTasks().playerLater(p,()->{
+                ClaimData here=claimAt(p.getLocation());if(here==null||!entryBanned(p,here))return;
+                if(p.isInsideVehicle())p.leaveVehicle();eject(p,here);
+            },1);
         }
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true) public void move(PlayerMoveEvent event){
         if(event.getTo()==null)return;
         if(event.getFrom().getWorld()==event.getTo().getWorld()&&(event.getFrom().getBlockX()>>4)==(event.getTo().getBlockX()>>4)&&(event.getFrom().getBlockZ()>>4)==(event.getTo().getBlockZ()>>4))return;
         Player p=event.getPlayer();ClaimData from=claimAt(event.getFrom()),to=claimAt(event.getTo());
-        if(from!=to)flight.update(p,to,this::send);
+        if(from!=to){flight.update(p,to,this::send);if(to!=null)logVisit(p,from,to);}
         if(from!=null&&from!=to&&!state.warnings.isEmpty()&&plugin.getAccessManager().settings().resetWarningsOnExit){String key=warningKey(from,p.getUniqueId());WarningChain chain=state.warnings.get(key);if(chain!=null&&chain.stage.equals("pending")){state.warnings.remove(key);saveSoon();}}
         if(!auto.contains(p.getUniqueId())||event instanceof PlayerTeleportEvent||p.isInsideVehicle()||to!=null)return;
         if(plugin.getPlatformTasks().isRegionThreaded()){
@@ -868,6 +1044,13 @@ public class FeatureManager implements Listener {
             },1);return;
         }
         autoClaim(p,event.getTo().getChunk());
+    }
+    /** Folia sends no teleport event: the player's own timer calls this after a teleport, with the claim they came from. */
+    void arrived(Player p,ClaimData from){
+        if(p.isInsideVehicle())return; // ride(...) handles passengers.
+        ClaimData to=claimAt(p.getLocation());if(from==to)return;
+        flight.update(p,to,this::send);if(to==null)return;
+        if(entryBanned(p,to)){tellBanned(p,to);eject(p,to);}else logVisit(p,from,to);
     }
     private void autoClaim(Player p,Chunk chunk){
         if(!enabled("auto-claim.enabled")||!p.hasPermission("dyclaim.auto")||!p.hasPermission("dyclaim.claim")){auto.remove(p.getUniqueId());send(p,"auto-disabled");return;}
@@ -888,6 +1071,10 @@ public class FeatureManager implements Listener {
         if(regionalMobs!=null)regionalMobs.close();regionalMobs=null;
         mobClaims=Collections.emptyIterator();mobEntities=Collections.emptyIterator();auto.clear();
         flight.reload(this::onPlayer);
+        for(BukkitTask task:unstuck.values())task.cancel();unstuck.clear();
+        // Turning the log off also deletes what it had collected; owners without claims have nothing to look up.
+        if(!plugin.getAccessManager().settings().visitorLog)state.visits.clear();
+        else state.visits.keySet().removeIf(owner->plugin.getClaimManager().getPlayerClaimCount(owner)==0);
         var tasks=plugin.getPlatformTasks();
         if(enabled("protection.mobs.remove-on-entry.enabled")){
             Runnable scan=this::scanMobs;
@@ -921,13 +1108,13 @@ public class FeatureManager implements Listener {
         }
     }
     private boolean removeMob(Entity entity){
-        var cfg=plugin.getConfigManager().values();String prefix="protection.mobs.remove-on-entry.";
-        if(cfg.getBoolean(prefix+"protect-named")&&entity.getCustomName()!=null)return false;
-        if(cfg.getBoolean(prefix+"protect-tamed")&&entity instanceof Tameable tame&&tame.isTamed())return false;
-        if(cfg.getStringList(prefix+"excluded-types").contains(entity.getType().name()))return false;
-        return switch(cfg.getString(prefix+"entity-scope")){case "all-mobs"->true;case "list"->cfg.getStringList(prefix+"included-types").contains(entity.getType().name());default->entity instanceof Enemy;};
+        HotSettings rules=plugin.getAccessManager().settings();
+        if(rules.sweepKeepsNamed&&entity.getCustomName()!=null)return false;
+        if(rules.sweepKeepsTamed&&entity instanceof Tameable tame&&tame.isTamed())return false;
+        if(!rules.sweepExcluded.isEmpty()&&rules.sweepExcluded.contains(entity.getType().name()))return false;
+        return switch(rules.sweepScope){case "all-mobs"->true;case "list"->rules.sweepIncluded.contains(entity.getType().name());default->entity instanceof Enemy;};
     }
-    public void close(){regionalEjection.reset();purgeGeneration++;flight.close();synchronized(this){if(pendingStateSave!=null){pendingStateSave.cancel();pendingStateSave=null;}}if(mobTask!=null)mobTask.cancel();if(purgeTask!=null)purgeTask.cancel();if(regionalMobs!=null)regionalMobs.close();for(Player p:Bukkit.getOnlinePlayers())recordSeen(p);save();}
+    public void close(){regionalEjection.reset();purgeGeneration++;flight.close();for(BukkitTask task:unstuck.values())task.cancel();unstuck.clear();areas.clear();synchronized(this){if(pendingStateSave!=null){pendingStateSave.cancel();pendingStateSave=null;}}if(mobTask!=null)mobTask.cancel();if(purgeTask!=null)purgeTask.cancel();if(regionalMobs!=null)regionalMobs.close();for(Player p:Bukkit.getOnlinePlayers())recordSeen(p);save();}
 }
 
 

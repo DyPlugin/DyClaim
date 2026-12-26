@@ -33,20 +33,9 @@ public class ClaimProtectionListener implements Listener {
 
     private final DyClaim plugin;
 
-    private static final Set<String> PROTECTED_INTERACTION_KEYWORDS = Set.of(
-            "CHEST", "FURNACE", "HOPPER", "DROPPER", "DISPENSER", "BARREL",
-            "SHULKER", "ANVIL", "BREWING", "BEACON", "DOOR", "GATE",
-            "TRAPDOOR", "BUTTON", "LEVER", "PRESSURE", "REPEATER", "COMPARATOR",
-            "NOTE_BLOCK", "JUKEBOX", "ENCHANTING", "CRAFTING", "GRINDSTONE",
-            "STONECUTTER", "LOOM", "CARTOGRAPHY", "SMITHING", "BELL",
-            "CAMPFIRE", "COMPOSTER", "LECTERN", "RESPAWN_ANCHOR",
-            "LODESTONE", "BED", "DECORATED_POT", "CHISELED_BOOKSHELF", "SIGN");
-
-    private static final java.util.Map<String,Boolean> PROTECTED_TYPES = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Set<String> TILLABLE = Set.of("GRASS_BLOCK","DIRT","PODZOL","COARSE_DIRT","MYCELIUM","ROOTED_DIRT","DIRT_PATH");
     private static final Set<String> HARMFUL_EFFECTS = Set.of("HARM","INSTANT_DAMAGE","POISON","WITHER","SLOW","SLOWNESS",
             "WEAKNESS","BLINDNESS","CONFUSION","NAUSEA","HUNGER","SLOW_DIGGING","MINING_FATIGUE",
-            "LEVITATION","UNLUCK","BAD_OMEN","DARKNESS","INFESTED","OOZING","WEAVING","WIND_CHARGED");
+            "LEVITATION","UNLUCK","BAD_OMEN","DARKNESS","INFESTED","OOZING","WEAVING","WIND_CHARGED","FREEZING");
     private static final org.bukkit.block.BlockFace[] POWER_FACES = {org.bukkit.block.BlockFace.NORTH,org.bukkit.block.BlockFace.SOUTH,org.bukkit.block.BlockFace.EAST,
             org.bukkit.block.BlockFace.WEST,org.bukkit.block.BlockFace.UP,org.bukkit.block.BlockFace.DOWN};
 
@@ -68,19 +57,15 @@ public class ClaimProtectionListener implements Listener {
         return plugin.getClaimManager().getClaimAt(block.getWorld().getName(),block.getX()>>4,block.getZ()>>4);
     }
 
-    private static boolean isProtectedInteraction(String typeName) {
-        // A block type always gives the same answer, so the keyword scan runs once per type.
-        Boolean cached = PROTECTED_TYPES.get(typeName);
-        if (cached != null) return cached;
-        boolean result = false;
-        for (String keyword : PROTECTED_INTERACTION_KEYWORDS) {
-            if (typeName.contains(keyword)) {
-                result = true;
-                break;
-            }
-        }
-        PROTECTED_TYPES.put(typeName, result);
-        return result;
+    /**
+     * Entities a claim protects from visitors. Bukkit interfaces cover most of them; types that have no common interface,
+     * or that only exist on newer servers, are recognised by name. protection.type-lists can add or open types.
+     */
+    private boolean guarded(Entity entity) {
+        EntityType type=entity.getType();
+        int listed=settings().types.entity(type==null?null:type.name());
+        if(listed!=0)return listed>0;
+        return entity instanceof Hanging||entity instanceof ArmorStand||entity instanceof Animals||entity instanceof Villager||entity instanceof Vehicle;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -129,33 +114,20 @@ public class ClaimProtectionListener implements Listener {
         if (claim == null)
             return;
         String typeName = event.getClickedBlock().getType().name();
+        var use = settings().types.use(typeName);
         if(event.getItem()!=null&&!plugin.getAccessManager().allows(player,claim,"build")) {
             String item=event.getItem().getType().name();
-            if(modifiesBlock(item,typeName)) {
+            if(dev.dyclaim.platform.core.TypeRules.modifies(item,typeName)) {
                 event.setCancelled(true);
                 plugin.getMessageManager().sendPrefixed(player,"protection-interact");
                 return;
             }
         }
-        String right=typeName.contains("TRAPDOOR")?"trapdoors":(typeName.contains("DOOR")||typeName.contains("GATE"))?"doors":
-                (typeName.contains("BUTTON")||typeName.contains("LEVER")||typeName.contains("REPEATER")||typeName.contains("COMPARATOR")||typeName.contains("PRESSURE"))?"redstone":"containers";
-        if(plugin.getAccessManager().allows(player,claim,right))return;
-        if(right.equals("containers")&&dev.dyclaim.manager.AccessManager.isStorage(typeName)&&plugin.getAccessManager().allowsStorage(player,claim))return;
-        if (isProtectedInteraction(typeName)) {
-            event.setCancelled(true);
-            plugin.getMessageManager().sendPrefixed(player,"protection-interact");
-        }
-    }
-
-    private boolean modifiesBlock(String item,String block) {
-        boolean sign=block.contains("SIGN"),copper=block.contains("COPPER");
-        if(item.endsWith("_AXE"))return copper||block.endsWith("_LOG")||block.endsWith("_WOOD")
-                ||block.endsWith("_STEM")||block.endsWith("_HYPHAE")||block.endsWith("BAMBOO_BLOCK");
-        if(item.endsWith("_HOE")||item.endsWith("_SHOVEL"))return TILLABLE.contains(block);
-        if(item.equals("SHEARS"))return block.contains("PUMPKIN")||block.equals("BEEHIVE")||block.equals("BEE_NEST");
-        if(item.equals("HONEYCOMB"))return copper||sign;
-        if(item.endsWith("INK_SAC")||item.endsWith("_DYE"))return sign;
-        return item.equals("BONE_MEAL")&&!isProtectedInteraction(block);
+        // Blocks the claim does not protect need no access lookup at all.
+        if(!use.guarded()||plugin.getAccessManager().allows(player,claim,use.right()))return;
+        if(use.storage()&&plugin.getAccessManager().allowsStorage(player,claim))return;
+        event.setCancelled(true);
+        plugin.getMessageManager().sendPrefixed(player,"protection-interact");
     }
 
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
@@ -205,6 +177,8 @@ public class ClaimProtectionListener implements Listener {
             return;
         }
 
+        // An own ender pearl, arrow or firework is no fight between players.
+        if (attacker == victim || attacker.getUniqueId().equals(victim.getUniqueId())) return;
         if (blocksPvp(attacker,victim)) {
             event.setCancelled(true);
             notifyPlayer(attacker,"protection-pvp");
@@ -314,8 +288,7 @@ public class ClaimProtectionListener implements Listener {
         if(event.getCause()!=EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
                 &&event.getCause()!=EntityDamageEvent.DamageCause.BLOCK_EXPLOSION)return;
         Entity entity=event.getEntity();
-        if(!(entity instanceof Hanging||entity instanceof ArmorStand||entity instanceof Animals
-                ||entity instanceof Villager||entity instanceof Vehicle))return;
+        if(!guarded(entity))return;
         ClaimData claim=claimAt(entity.getLocation());
         if(claim==null)return;
         String setting=event instanceof EntityDamageByEntityEvent byEntity
@@ -361,8 +334,9 @@ public class ClaimProtectionListener implements Listener {
         if(!settings().crossOwnerPistons)return;
         ClaimData piston=claimAt(event.getBlock());
         for (Block block : event.getBlocks()) {
-            ClaimData source=claimAt(block);
-            if(crosses(piston,source)){event.setCancelled(true);return;}
+            // Slime and honey also drag blocks sideways past the piston, so the place they end up in counts too.
+            ClaimData source=claimAt(block),destination=claimAt(block.getRelative(event.getDirection()));
+            if(crosses(piston,source)||crosses(piston,destination)){event.setCancelled(true);return;}
         }
     }
 
@@ -421,6 +395,10 @@ public class ClaimProtectionListener implements Listener {
         if (entity instanceof Enderman || entity instanceof Wither || entity instanceof WitherSkull) {
             event.setCancelled(true);
         }
+        if (entity instanceof Projectile projectile && !(entity instanceof WitherSkull)) {
+            projectileChange(event,projectile,claim);
+            return;
+        }
         if (entity instanceof Player player) {
             if (!plugin.getAccessManager().allows(player, claim, "build")) {
                 event.setCancelled(true);
@@ -428,18 +406,78 @@ public class ClaimProtectionListener implements Listener {
         }
     }
 
+    /** Arrows, tridents, wind charges and other projectiles break pots, chorus, dripstone and icicles, light candles and prime TNT. */
+    private void projectileChange(EntityChangeBlockEvent event,Projectile projectile,ClaimData claim) {
+        var shooter=projectile.getShooter();
+        if(shooter instanceof Player player) {
+            if(plugin.getAccessManager().allows(player,claim,"build"))return;
+            event.setCancelled(true);notifyPlayer(player,"protection-block-break");
+        }else if(shooter instanceof org.bukkit.projectiles.BlockProjectileSource source) {
+            if(crosses(claimAt(source.getBlock()),claim))event.setCancelled(true);
+        }else event.setCancelled(true);
+    }
+
+    /** Armor stands, boats, minecarts and end crystals; paintings, item frames and cushions arrive as hanging entities. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onEntityPlace(EntityPlaceEvent event) {
+        Player player = event.getPlayer();
+        if (player == null) return;
+        ClaimData claim = claimAt(event.getEntity().getLocation());
+        if (claim == null || plugin.getAccessManager().allows(player, claim, "build") || plugin.getAccessManager().allows(player, claim, "entities")) return;
+        event.setCancelled(true);
+        plugin.getMessageManager().sendPrefixed(player, "protection-entity");
+    }
+
+    /** Fish, axolotls, tadpoles and other entities taken away in a bucket. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBucketEntity(PlayerBucketEntityEvent event) {
+        denyEntity(event, event.getPlayer(), event.getEntity());
+    }
+
+    /** A fishing rod drags animals, armor stands and item frames out of a claim. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onFish(PlayerFishEvent event) {
+        if (event.getState() != PlayerFishEvent.State.CAUGHT_ENTITY || event.getCaught() == null || !guarded(event.getCaught())) return;
+        denyEntity(event, event.getPlayer(), event.getCaught());
+    }
+
+    private void denyEntity(org.bukkit.event.Cancellable event, Player player, Entity entity) {
+        ClaimData claim = claimAt(entity.getLocation());
+        if (claim == null || plugin.getAccessManager().allows(player, claim, "entities")) return;
+        event.setCancelled(true);
+        plugin.getMessageManager().sendPrefixed(player, "protection-entity");
+    }
+
+    /** visitor-pickup off: visitors leave the claim's dropped items alone. Items they dropped themselves stay theirs. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPickup(EntityPickupItemEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        ClaimData claim = claimAt(event.getItem().getLocation());
+        if (claim == null || claim.canManage(player.getUniqueId()) || plugin.getAccessManager().enabled(claim, "visitor-pickup")) return;
+        if (player.getUniqueId().equals(event.getItem().getThrower()) || plugin.getAccessManager().member(player, claim)) return;
+        // The event repeats every tick while the player stands on the item, so it stays silent.
+        event.setCancelled(true);
+    }
+
+    /**
+     * Copper golems carry items between chests on their own. A golem standing outside a claim may not use the chests inside
+     * it, like a hopper across the border. Paper 1.21.9 and newer have this event; its two methods are passed in by name.
+     */
+    public boolean blocksTransport(Entity carrier, Block container) {
+        return settings().crossOwnerHoppers && crosses(claimAt(carrier.getLocation()), claimAt(container));
+    }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerInteractEntity(PlayerInteractEntityEvent event) {
         Player player = event.getPlayer();
         Entity entity = event.getRightClicked();
         ClaimData claim = claimAt(entity.getLocation());
-        if (claim == null)
+        if (claim == null || entity instanceof Player)
             return;
         if (plugin.getAccessManager().allows(player, claim, "entities"))
             return;
 
-        if (entity instanceof ItemFrame || entity instanceof ArmorStand || entity instanceof Animals
-                || entity instanceof Villager || entity instanceof Vehicle) {
+        if (guarded(entity)) {
             event.setCancelled(true);
             plugin.getMessageManager().sendPrefixed(player,"protection-entity");
         }
@@ -494,7 +532,8 @@ public class ClaimProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlayerTeleport(PlayerTeleportEvent event) {
-        if (event.getCause() != PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT)
+        boolean pearl = event.getCause() == PlayerTeleportEvent.TeleportCause.ENDER_PEARL;
+        if (!pearl && event.getCause() != PlayerTeleportEvent.TeleportCause.CHORUS_FRUIT)
             return;
         if (event.getTo() == null)
             return;
@@ -504,10 +543,30 @@ public class ClaimProtectionListener implements Listener {
                 :claimAt(destination);
         if (claim == null)
             return;
-        if (plugin.getAccessManager().allows(event.getPlayer(), claim, "build"))
+        if (pearl ? mayPearlInto(event.getPlayer(), claim) : plugin.getAccessManager().allows(event.getPlayer(), claim, "build"))
             return;
         event.setCancelled(true);
-        plugin.getMessageManager().sendPrefixed(event.getPlayer(),"protection-entity");
+        plugin.getMessageManager().sendPrefixed(event.getPlayer(),pearl ? "protection-pearl" : "protection-entity");
+    }
+
+    /** visitor-pearls off: pearls are for the claim's own people. */
+    private boolean mayPearlInto(Player player, ClaimData claim) {
+        return plugin.getAccessManager().enabled(claim, "visitor-pearls") || plugin.getAccessManager().member(player, claim);
+    }
+
+    /** Folia sends no teleport event for ender pearls, so the pearl is stopped where it lands. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPearlLand(ProjectileHitEvent event) {
+        if (!(event.getEntity() instanceof EnderPearl pearl) || !plugin.getPlatformTasks().isRegionThreaded()
+                || !(pearl.getShooter() instanceof Player player))
+            return;
+        Location at = pearl.getLocation();
+        ClaimData claim = plugin.getClaimManager().getClaimAt(at.getWorld().getName(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
+        if (claim == null || mayPearlInto(player, claim))
+            return;
+        event.setCancelled(true);
+        pearl.remove();
+        plugin.getMessageManager().sendPrefixed(player, "protection-pearl");
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -515,9 +574,8 @@ public class ClaimProtectionListener implements Listener {
         Entity entity = event.getEntity();
         if (entity instanceof Player)
             return;
-        if((entity instanceof Hanging||entity instanceof ArmorStand||entity instanceof Animals
-                ||entity instanceof Villager||entity instanceof Vehicle)&&event.getDamager() instanceof Projectile projectile
-                &&projectile.getShooter() instanceof org.bukkit.projectiles.BlockProjectileSource source) {
+        if(event.getDamager() instanceof Projectile projectile
+                &&projectile.getShooter() instanceof org.bukkit.projectiles.BlockProjectileSource source&&guarded(entity)) {
             ClaimData target=claimAt(entity.getLocation());
             ClaimData origin=claimAt(source.getBlock());
             if(target!=null&&crosses(origin,target)){event.setCancelled(true);return;}
@@ -532,8 +590,8 @@ public class ClaimProtectionListener implements Listener {
             return;
         }
 
-        if (entity instanceof ItemFrame || entity instanceof ArmorStand || entity instanceof Animals
-                || entity instanceof Painting || entity instanceof Hanging) {
+        // Boats and minecarts are handled by onVehicleDestroy.
+        if ((!(entity instanceof Vehicle) || entity instanceof LivingEntity) && guarded(entity)) {
 
             Player attacker = getPlayerAttacker(event.getDamager());
             if (attacker == null)
@@ -562,8 +620,8 @@ public class ClaimProtectionListener implements Listener {
             if(!plugin.getAccessManager().allows(event.getPlayer(),claim,"redstone"))event.setCancelled(true);
             return;
         }
-        if (typeName.contains("FARMLAND") || typeName.contains("TURTLE_EGG")) {
-            if(typeName.contains("FARMLAND")&&!settings().farmlandVisitors)return;
+        if (dev.dyclaim.platform.core.TypeRules.trampled(typeName)) {
+            if(typeName.equals("FARMLAND")&&!settings().farmlandVisitors)return;
             Player player = event.getPlayer();
             ClaimData claim = claimAt(event.getClickedBlock());
             if (claim == null)
@@ -632,6 +690,9 @@ public class ClaimProtectionListener implements Listener {
     /** True only for an inventory that sits in a storage block; minecarts, boats and animals never count. */
     private boolean storageBlock(Inventory inventory){Location loc=inventory.getLocation();return loc!=null&&dev.dyclaim.manager.AccessManager.isStorage(loc.getBlock().getType().name());}
     private ClaimData inventoryClaim(Inventory inventory){Location loc=inventory.getLocation();return loc==null?null:claimAt(loc);}
+    private static boolean sameChunk(Location a,Location b){
+        return a!=null&&b!=null&&a.getWorld()==b.getWorld()&&(a.getBlockX()>>4)==(b.getBlockX()>>4)&&(a.getBlockZ()>>4)==(b.getBlockZ()>>4);
+    }
     private java.util.List<Inventory> inventoryParts(Inventory inventory) {
         if(inventory instanceof DoubleChestInventory chest)return java.util.List.of(chest.getLeftSide(),chest.getRightSide());
         return java.util.List.of(inventory);
@@ -647,7 +708,10 @@ public class ClaimProtectionListener implements Listener {
     }
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true) public void hopper(InventoryMoveItemEvent event) {
         if(!settings().crossOwnerHoppers)return;
-        for(Inventory source:inventoryParts(event.getSource()))for(Inventory target:inventoryParts(event.getDestination()))
+        Inventory from=event.getSource(),to=event.getDestination();
+        // Most hopper moves stay inside one chunk, which always belongs to one claim; those need no claim lookup.
+        if(!(from instanceof DoubleChestInventory)&&!(to instanceof DoubleChestInventory)&&sameChunk(from.getLocation(),to.getLocation()))return;
+        for(Inventory source:inventoryParts(from))for(Inventory target:inventoryParts(to))
             if(crosses(inventoryClaim(source),inventoryClaim(target))){event.setCancelled(true);return;}
     }
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true) public void hopperPickup(InventoryPickupItemEvent event) {

@@ -96,7 +96,9 @@ public class DyClaim extends JavaPlugin {
             return true;
         });
 
-        getServer().getPluginManager().registerEvents(new ClaimProtectionListener(this), this);
+        ClaimProtectionListener protection = new ClaimProtectionListener(this);
+        getServer().getPluginManager().registerEvents(protection, this);
+        dev.dyclaim.platform.ItemTransportGuard.register(this, protection, protection::blocksTransport);
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         getServer().getPluginManager().registerEvents(teleportManager, this);
         getServer().getPluginManager().registerEvents(featureManager, this);

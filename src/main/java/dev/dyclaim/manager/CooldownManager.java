@@ -56,6 +56,11 @@ public class CooldownManager {
         cooldowns.put(playerUUID, System.currentTimeMillis());
     }
 
+    /** Claiming several chunks at once waits as long as claiming them one after another. */
+    public void setCooldown(UUID playerUUID, int claims) {
+        cooldowns.put(playerUUID, System.currentTimeMillis() + Math.max(0, claims - 1) * 1000L * plugin.getConfigManager().getCooldownSeconds());
+    }
+
     public void removeCooldown(UUID playerUUID) {
         cooldowns.remove(playerUUID);
     }

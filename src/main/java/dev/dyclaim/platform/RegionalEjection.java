@@ -20,9 +20,9 @@ public final class RegionalEjection {
     private final Map<UUID,Request> pending=new ConcurrentHashMap<>();
     private static final List<int[]> OFFSETS=offsets();
     private static final class Request {
-        final Player player;final UUID actor;final ClaimData claim;final World world;
+        final Player player;final UUID actor;final ClaimData claim;final World world;final BiPredicate<Player,ClaimData> eligible;final Runnable done;
         final Set<BukkitTask> handles=ConcurrentHashMap.newKeySet();
-        Request(Player player,ClaimData claim){this.player=player;actor=player.getUniqueId();this.claim=claim;world=player.getWorld();}
+        Request(Player player,ClaimData claim,BiPredicate<Player,ClaimData> eligible,Runnable done){this.eligible=eligible;this.done=done;this.player=player;actor=player.getUniqueId();this.claim=claim;world=player.getWorld();}
     }
     public RegionalEjection(DyClaim plugin,PlatformTasks tasks,Destination destination,BiPredicate<Player,ClaimData> eligible){
         this.plugin=plugin;this.tasks=tasks;this.destination=destination;this.eligible=eligible;
@@ -39,11 +39,13 @@ public final class RegionalEjection {
         Location at=request.player.getLocation();
         return plugin.getClaimManager().getByKey(request.claim.getChunkKey())==request.claim
             &&(at.getBlockX()>>4)==request.claim.getChunkX()&&(at.getBlockZ()>>4)==request.claim.getChunkZ()
-            &&eligible.test(request.player,request.claim);
+            &&request.eligible.test(request.player,request.claim);
     }
-    public void start(Player player,ClaimData claim){
+    public void start(Player player,ClaimData claim){start(player,claim,eligible,null);}
+    /** {@code done} runs once the player has been moved out; it may only use thread-safe state. */
+    public void start(Player player,ClaimData claim,BiPredicate<Player,ClaimData> eligible,Runnable done){
         if(!plugin.isEnabled())return;
-        Request request=new Request(player,claim);if(pending.putIfAbsent(request.actor,request)!=null)return;
+        Request request=new Request(player,claim,eligible,done);if(pending.putIfAbsent(request.actor,request)!=null)return;
         if(!valid(request)){finish(request);return;}scan(request,0);
     }
     private void track(Request request,BukkitTask task){request.handles.add(task);if(!active(request))task.cancel();}
@@ -65,6 +67,7 @@ public final class RegionalEjection {
                 try{tasks.teleport(request.player,target).whenComplete((success,failure)->{
                     if(failure!=null)plugin.getLogger().warning("Ejection transfer failed: "+failure.getMessage());
                     finish(request);
+                    if(failure==null&&Boolean.TRUE.equals(success)&&request.done!=null)request.done.run();
                 });}catch(RuntimeException failure){finish(request);plugin.getLogger().warning("Ejection transfer could not start: "+failure.getMessage());}
             },()->finish(request),1));}catch(RuntimeException failure){finish(request);plugin.getLogger().warning("Ejection player task unavailable: "+failure.getMessage());}
         },1));}catch(RuntimeException failure){finish(request);plugin.getLogger().warning("Ejection region task unavailable: "+failure.getMessage());}

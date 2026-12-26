@@ -222,7 +222,7 @@ info-custom-spawn: "&7Işınlanma noktası &8» &aAyarlandı"
 transactions-empty: "&eTamamlanmamış ödeme yok."
 transactions-header: "&eTamamlanmamış ödemeler:"
 transactions-entry: "&7- &f{id} &7| &e{chunk} &7| &f{stage}"
-ban-usage: '&cKullanım: &e/claim admin yasakla <oyuncu> <30m|2h|7d|kalıcı> | yasakkaldir <oyuncu>'
+ban-usage: '&cKullanım: &e/claim admin yasakla <oyuncu> <30m|2h|7d|kalıcı> | yasakkaldır <oyuncu>'
 purge-usage: '&cKullanım: &e/claim admin temizle <hareketsiz-gün>'
 purge-preview: '&eBu işlem {players} oyuncuya ait {count} claim''i silecek. Henüz hiçbir şey silinmedi.'
 purge-complete: '&a{count} claim silindi. Öncesinde yedek alındı.'
@@ -255,9 +255,9 @@ help-confirm: "&6/onayla &7- Bekleyen işlemi onaylayın"
 help-cancel: "&6/reddet &7- Bekleyen işlemden vazgeçin"
 admin-help-bypass: "&6/claim admin koruma-atla [aç|kapat] &7- Claim korumalarını kendiniz için yok sayın"
 admin-help-ban: "&6/claim admin yasakla <oyuncu> <süre> &7- Bir oyuncunun yeni claim almasını engelleyin"
-admin-help-unban: "&6/claim admin yasakkaldir <oyuncu> &7- Oyuncunun yeniden claim almasına izin verin"
+admin-help-unban: "&6/claim admin yasakkaldır <oyuncu> &7- Oyuncunun yeniden claim almasına izin verin"
 admin-help-purge: "&6/claim admin temizle <gün> &7- Uzun süredir girmeyen oyuncuların claim'lerini önizleyin"
-admin-help-transactions: "&6/claim admin islemler &7- Tamamlanmamış ekonomi ödemelerini görün"
+admin-help-transactions: "&6/claim admin işlemler &7- Tamamlanmamış ekonomi ödemelerini görün"
 # Claim ayarlarında ve durum mesajlarında kullanılan ortak ifadeler.
 state-enabled: '&aAçık'
 state-disabled: '&cKapalı'
@@ -388,3 +388,31 @@ map-symbol-other: "&c■"
 map-symbol-server: "&d■"
 map-symbol-sale: "&6■"
 map-symbol-wild: "&8■"
+
+# Alan claim'i, kurtarma, ziyaretçi kaydı ve üç ziyaretçi ayarı (1.5.0).
+help-radius: "&6/claim yarıçap <sayı> &7- Çevrenizdeki boş chunk'ları tek seferde claim edin"
+help-unstuck: "&6/claim kurtar &7- Sıkıştığınız claim'den çıkın"
+help-visitors: "&6/claim ziyaretçiler &7- Claim'lerinize son girenleri görün"
+help-redstone: "&6/claim kızıltaş &7- Ziyaretçilerin düğme, şalter ve basınç plakası kullanmasını açın/kapatın"
+help-pickup: "&6/claim toplama &7- Ziyaretçilerin yerdeki eşyaları toplamasını açın/kapatın"
+help-pearls: "&6/claim inci &7- Ziyaretçilerin bu claim'e ender incisi atmasını açın/kapatın"
+setting-visitor-redstone: "Ziyaretçilerin düğme ve şalter kullanması"
+setting-visitor-pickup: "Ziyaretçilerin eşya toplaması"
+setting-visitor-pearls: "Ziyaretçilerin ender incisi kullanması"
+protection-pearl: "&cBu claim'e ender incisiyle giremezsiniz."
+radius-usage: "&cKullanım: &e/claim yarıçap <1-{max}>"
+radius-running: "&cSon alan claim'iniz hâlâ sürüyor."
+radius-nothing: "&eÇevrenizde claim edilebilecek boş chunk yok."
+radius-confirm: "&eÇevrenizdeki &f{count} &eboş chunk'ı en fazla &6{price} &ekarşılığında claim etmek istiyor musunuz?"
+radius-done: "&a{wanted} chunk'tan &f{count} &atanesi &6{price} &akarşılığında claim edildi."
+radius-confirm-free: "&eÇevrenizdeki &f{count} &eboş chunk'ı claim etmek istiyor musunuz?"
+radius-done-free: "&a{wanted} chunk'tan &f{count} &atanesi claim edildi."
+unstuck-warmup: "&6{seconds} saniye &eiçinde bu claim'den çıkarılacaksınız. Kıpırdamayın ve savaşmayın!"
+unstuck-success: "&aClaim'den çıkarıldınız."
+unstuck-cancelled: "&cHareket ettiğiniz veya savaştığınız için iptal edildi."
+unstuck-pending: "&cZaten çıkarılmayı bekliyorsunuz."
+unstuck-not-needed: "&cSıkışmış değilsiniz. Bu komut yalnızca inşa edemediğiniz claim'lerde çalışır."
+unstuck-cooldown: "&cBunu &e{seconds} saniye &csonra tekrar kullanabilirsiniz."
+visitor-log-header: "&eClaim'lerinizi son ziyaret edenler:"
+visitor-log-entry: "&8 • &f{player} &7| {date} &7| {claim} &8({world})"
+visitor-log-empty: "&eClaim'lerinizi henüz kimse ziyaret etmedi."

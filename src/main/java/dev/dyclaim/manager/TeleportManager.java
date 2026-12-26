@@ -19,9 +19,25 @@ public class TeleportManager implements Listener {
     public static boolean safe(Location loc) {
         World w=loc.getWorld();if(w==null||loc.getY()<w.getMinHeight()+1||loc.getY()+1>=w.getMaxHeight()||!w.getWorldBorder().isInside(loc))return false;
         var feet=loc.getBlock();var head=feet.getRelative(0,1,0);var floor=feet.getRelative(0,-1,0);
-        Set<Material> hazards=Set.of(Material.LAVA,Material.FIRE,Material.SOUL_FIRE,Material.CACTUS,Material.MAGMA_BLOCK,Material.CAMPFIRE,Material.SOUL_CAMPFIRE,Material.POWDER_SNOW,Material.SWEET_BERRY_BUSH);
         return feet.isPassable()&&head.isPassable()&&!feet.isLiquid()&&!head.isLiquid()&&floor.getType().isSolid()
-                &&!hazards.contains(feet.getType())&&!hazards.contains(head.getType())&&!hazards.contains(floor.getType());
+                &&!hazard(feet)&&!hazard(head)&&!hazard(floor);
+    }
+    private static boolean hazard(org.bukkit.block.Block block){return dev.dyclaim.platform.core.TypeRules.hazard(block.getType().name());}
+    /**
+     * A safe spot to stand in one block column, or null. Under a bedrock roof (the Nether) the highest block is the roof
+     * itself, so the column is searched downwards from just below it.
+     */
+    public static Location surface(World w,int x,int z) {
+        int roof=w.getMinHeight()+w.getLogicalHeight();
+        if(w.getLogicalHeight()<=0||roof>=w.getMaxHeight()){Location loc=new Location(w,x+0.5,w.getHighestBlockYAt(x,z)+1,z+0.5);return safe(loc)?loc:null;}
+        int open=0;
+        for(int y=roof-2;y>=w.getMinHeight();y--){
+            var block=w.getBlockAt(x,y,z);
+            if(block.isPassable()&&!block.isLiquid()){open++;continue;}
+            if(open>=2){Location loc=new Location(w,x+0.5,y+1,z+0.5);if(safe(loc))return loc;}
+            open=0;
+        }
+        return null;
     }
     public Location destination(ClaimData c) {
         World w=Bukkit.getWorld(c.getWorld());if(w==null)return null;
@@ -30,7 +46,7 @@ public class TeleportManager implements Listener {
         for(int radius=0;radius<=8;radius++)for(int dx=-radius;dx<=radius;dx++)for(int dz=-radius;dz<=radius;dz++) {
             if(Math.max(Math.abs(dx),Math.abs(dz))!=radius)continue;
             int x=minX+8+dx,z=minZ+8+dz;if(x<minX||x>=minX+16||z<minZ||z>=minZ+16)continue;
-            Location loc=new Location(w,x+0.5,w.getHighestBlockYAt(x,z)+1,z+0.5);if(safe(loc))return loc;
+            Location loc=surface(w,x,z);if(loc!=null)return loc;
         }
         return null;
     }

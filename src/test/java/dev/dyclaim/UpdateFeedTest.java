@@ -19,6 +19,9 @@ class UpdateFeedTest {
         assertEquals("26.2",UpdateFeed.gameVersion("26.2.build.2633-stable"));
         assertEquals("26.3",UpdateFeed.gameVersion("26.3-R0.1-SNAPSHOT"));
         assertEquals("26.3.1",UpdateFeed.gameVersion("26.3.1.build.1-stable"));
+        assertEquals("26.4",UpdateFeed.gameVersion("26.4-R0.1-SNAPSHOT"));
+        assertEquals("26.4.1",UpdateFeed.gameVersion("26.4.1-R0.1-SNAPSHOT"));
+        assertEquals("26.4.1",UpdateFeed.gameVersion("26.4.1.build.90-stable"));
         assertThrows(IllegalArgumentException.class,()->UpdateFeed.gameVersion("unknown"));
     }
     @Test void encodesJsonFiltersWithoutRawQuotesOrBrackets() throws Exception {

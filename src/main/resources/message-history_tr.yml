@@ -80,8 +80,10 @@
 'admin-help-toggle':
 - '&6/claim admin aç/kapat &7- Claim almayı aç/kapat'
 'admin-help-transactions':
+- '&6/claim admin islemler &7- Tamamlanmamış ekonomi ödemelerini görün'
 - '&6/claim admin islemler &7- Çözümlenmemiş ekonomi işlemlerini göster'
 'admin-help-unban':
+- '&6/claim admin yasakkaldir <oyuncu> &7- Oyuncunun yeniden claim almasına izin verin'
 - '&6/claim admin yasakkaldir <oyuncu> &7- Claim alma yasağını kaldır'
 'admin-invalid-number':
 - '&cGeçersiz sayı!'
@@ -117,6 +119,8 @@
 - '&aUygun chunk alanlarına yürüyerek girdiğinde otomatik claim alınacak.'
 'auto-unavailable':
 - '&cMevcut ekonomi ve özellik ayarlarıyla otomatik claim açılamıyor.'
+'ban-usage':
+- '&cKullanım: &e/claim admin yasakla <oyuncu> <30m|2h|7d|kalıcı> | yasakkaldir <oyuncu>'
 'bypass-disabled':
 - '&aKoruma atlama kapatıldı.'
 'bypass-enabled':

@@ -74,6 +74,15 @@ public class AcquisitionRules {
         }
         return best<0?base:best;
     }
+    /** Claims the player may still get in this world before a total or per-world limit is reached. */
+    public int remaining(Player player,String world){
+        int total=limit(player),inWorld=plugin.getConfigManager().values().getInt("claim-rules.worlds."+world+".claim-limit",total);
+        synchronized(plugin.getClaimManager()){
+            List<ClaimData> owned=plugin.getClaimManager().getPlayerClaims(player.getUniqueId());
+            long here=owned.stream().filter(claim->claim.getWorld().equals(world)).count();
+            return (int)Math.max(0,Math.min((long)total-owned.size(),inWorld-here));
+        }
+    }
     public double price(String world){return Rules.money(plugin.getConfigManager().values().getDouble("claim-rules.worlds."+world+".chunk-price",plugin.getConfigManager().getClaimPrice()));}
     public String check(Player player,Chunk chunk,ClaimData replacing,boolean acquiringCoowner) {
         var cfg=plugin.getConfigManager(); var values=cfg.values();

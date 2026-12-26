@@ -64,6 +64,21 @@ protection:
     default: false
     forced-value: null
     player-toggle: true
+  # Lets visitors use buttons, levers, pressure plates, repeaters and comparators (/claim redstone).
+  visitor-redstone:
+    default: false
+    forced-value: null
+    player-toggle: true
+  # false: visitors leave dropped items alone (/claim pickup). They can always take back what they dropped themselves.
+  visitor-pickup:
+    default: true
+    forced-value: null
+    player-toggle: true
+  # false: visitors cannot teleport into the claim with ender pearls (/claim pearls).
+  visitor-pearls:
+    default: true
+    forced-value: null
+    player-toggle: true
   # Lets fire spread and burn blocks inside the claim (/claim fire). Only matters while
   # boundaries.block-external-fire is true; otherwise fire already behaves as in the wilderness.
   fire-spread:
@@ -90,6 +105,14 @@ protection:
   mob-spawning:
     forced-value: null
     player-toggle: true
+  # Extra block and entity types, on top of the built-in protection. Use Minecraft names such as CAKE or
+  # COPPER_GOLEM; * stands for any text, for example "*_SHELF". Names this Minecraft version does not know are ignored.
+  # protect-*: visitors may not use or hurt these. open-*: visitors may, even if DyClaim protects them by default.
+  type-lists:
+    protect-blocks: []
+    open-blocks: []
+    protect-entities: []
+    open-entities: []
   # true: a tamed animal can only be hurt by its owner (and admins in bypass mode), everywhere in the world.
   pets:
     protect-from-players: false
@@ -197,6 +220,21 @@ confirmations:
     transfer: true
     market-purchase: true
     purge: true
+# /claim radius: claims every free chunk in a square around the player, each at the normal price.
+claim-radius:
+  enabled: true
+  # 1 is 3x3 chunks, 2 is 5x5 (1-5). Claim limits, spacing and the claim cooldown still count every chunk.
+  maximum-radius: 2
+# /claim unstuck: moves a player out of a claim they cannot build in. Moving or fighting cancels it.
+unstuck:
+  enabled: true
+  warmup-seconds: 10
+  cooldown-seconds: 300
+# /claim visitors: remembers who came into an owner's claims. Turning it off deletes the collected list on reload.
+visitor-log:
+  enabled: false
+  # Latest visitors kept per owner (1-50).
+  entries: 10
 # These switches control new temporary grants and granular permission edits.
 trust:
   temporary-enabled: true

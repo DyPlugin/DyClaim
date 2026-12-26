@@ -35,7 +35,13 @@ public class AccessManager {
     public void watchActor(Player player){
         if(!plugin.getPlatformTasks().isRegionThreaded())return;
         recordActor(player);
-        plugin.getPlatformTasks().playerTimer(player,()->{if(player.isOnline())recordActor(player);},1,1);
+        plugin.getPlatformTasks().playerTimer(player,()->{
+            if(!player.isOnline())return;
+            Actor before=actors.get(player.getUniqueId());recordActor(player);Actor after=actors.get(player.getUniqueId());
+            // Every walked chunk is published by the move event, so a jump seen here is a teleport Folia sent no event for.
+            if(before!=null&&after!=null&&before.player==player&&(before.x!=after.x||before.z!=after.z||!before.world.equals(after.world)))
+                plugin.getFeatureManager().arrived(player,plugin.getClaimManager().getClaimAt(before.world,before.x,before.z));
+        },1,1);
     }
     public boolean bypass(Player player){
         boolean permitted;
@@ -62,7 +68,7 @@ public class AccessManager {
         if(claim==null||claim.allows(player.getUniqueId(),right)||bypass(player))return true;
         if(plugin.getClanTrustManager()!=null&&plugin.getClanTrustManager().allows(player.getUniqueId(),claim,right))return true;
         if(settings().permissionGroups&&GroupTrust.allows(player,claim,right))return true;
-        return switch(right){case "doors"->enabled(claim,"visitor-doors");case "trapdoors"->enabled(claim,"visitor-trapdoors");default->false;};
+        return switch(right){case "doors"->enabled(claim,"visitor-doors");case "trapdoors"->enabled(claim,"visitor-trapdoors");case "redstone"->enabled(claim,"visitor-redstone");default->false;};
     }
     /** Anyone the claim lets in when visitor entry is off: managers, trusted players, trusted clans or groups and bypass. */
     public boolean member(Player player,ClaimData claim){
@@ -77,8 +83,5 @@ public class AccessManager {
     public boolean allowsStorage(Player player,ClaimData claim){
         return allows(player,claim,"containers")||enabled(claim,"visitor-containers");
     }
-    public static boolean isStorage(String type){
-        return type.equals("CHEST")||type.equals("TRAPPED_CHEST")||type.equals("BARREL")||type.endsWith("SHULKER_BOX")||type.equals("FURNACE")||type.equals("BLAST_FURNACE")
-                ||type.equals("SMOKER")||type.equals("HOPPER")||type.equals("DISPENSER")||type.equals("DROPPER")||type.equals("BREWING_STAND");
-    }
+    public static boolean isStorage(String type){return dev.dyclaim.platform.core.TypeRules.isStorage(type);}
 }

@@ -1,6 +1,6 @@
 # Four-plugin, 50-claim comparison
 
-Measured on 5 December 2026 with DyClaim 1.4.0. The same procedure was run on 10 October 2026 (DyClaim 1.0.2), 22 October (1.0.4), 24 October (1.1.0), 7 November (1.3.0; not published because GriefPrevention had the lower mixed-workload median) and 12 November (1.3.1). The graphic compares a specific synthetic block-break workload. It does not measure overall CPU usage, plugin-owned RAM, full gameplay throughput or every protection feature.
+Measured on 26 December 2026 with DyClaim 1.5.0. The same procedure was run on 10 October 2026 (DyClaim 1.0.2), 22 October (1.0.4), 24 October (1.1.0), 7 November (1.3.0; not published because GriefPrevention had the lower mixed-workload median), 12 November (1.3.1) and 5 December (1.4.0). The graphic compares a specific synthetic block-break workload. It does not measure overall CPU usage, plugin-owned RAM, full gameplay throughput or every protection feature.
 
 ## Results
 
@@ -8,21 +8,18 @@ All values below are milliseconds of measured processing time per 1,000 dispatch
 
 | Plugin | Owner allowed | Visitor blocked | 50% / 50% mixed workload |
 |---|---:|---:|---:|
-| DyClaim 1.4.0 | 0.228 (0.179–0.271) | 1.920 (1.751–2.342) | 1.074 (0.965–1.306) |
-| GriefPrevention | 0.508 (0.472–0.658) | 13.514 (10.998–17.276) | 7.011 (5.740–8.967) |
-| ClaimChunk | 1.407 (1.283–1.561) | 51.507 (47.292–54.822) | 26.452 (24.287–28.191) |
-| Towny | 3.969 (3.617–4.247) | 43.109 (36.847–47.229) | 23.539 (20.232–25.738) |
+| DyClaim 1.5.0 | 0.192 (0.145–0.227) | 2.388 (1.782–2.926) | 1.299 (0.966–1.558) |
+| GriefPrevention | 0.419 (0.389–0.461) | 12.173 (11.741–12.906) | 6.287 (6.084–6.666) |
+| ClaimChunk | 0.987 (0.928–1.009) | 34.498 (31.073–39.927) | 17.732 (16.010–20.468) |
+| Towny | 3.340 (3.268–3.497) | 35.334 (33.718–37.945) | 19.361 (18.493–20.653) |
 
 The lowest observed medians in all three columns were **DyClaim**'s. In this run the DyClaim and GriefPrevention ranges do not overlap in any column; the ClaimChunk and Towny visitor and mixed ranges overlap. This does not establish superiority for all workloads or statistical significance. All windows are retained, including outliers and warmup/JIT variation; no result was removed to favor DyClaim.
 
-## What changed in DyClaim 1.4.0
+## Compared with DyClaim 1.4.0
 
-On 12 November, DyClaim 1.3.1 measured 0.364 (owner), 2.642 (visitor) and 1.505 (mixed). DyClaim 1.4.0 changes how the same checks are done, not what they decide:
+On 5 December, DyClaim 1.4.0 measured 0.228 (owner), 1.920 (visitor) and 1.074 (mixed). The owner value is lower in this run. The visitor value is higher: the first DyClaim start measured 1.782 to 2.066 and the second one 2.710 to 2.926. Host variance and an effect of the new version cannot be separated with two starts.
 
-- Claims are found through a lock-free table per world that allocates nothing per event, instead of a map keyed by boxed numbers.
-- Every possible answer of the protection settings is prepared once when the configuration loads, so no objects are created per event.
-- Owners and co-owners skip the entry checks first, and moves between two unclaimed chunks stop right after the claim lookup.
-- The analyzer reads only the eight runs listed below.
+DyClaim 1.5.0 decides from the type name which blocks and entities are protected (`protection.type-lists`). Each answer is worked out once per type name and then kept. Claims are still found through the lock-free table per world added in 1.4.0.
 
 ## Shared procedure
 
@@ -41,7 +38,7 @@ On 12 November, DyClaim 1.3.1 measured 0.364 (owner), 2.642 (visitor) and 1.505 
 
 ## Dataset adapters and settings
 
-- DyClaim 1.4.0: existing ClaimManager API created 50 chunk claims. Ownership limit 100, update checker disabled; other shipped protection/message defaults retained (no claim message, visitor ban or trust was set). bStats was disabled for every plugin on the test server so test runs do not appear in public statistics. The tested JAR is the 1.4.0 build, SHA-256 `c8deaf087eae4f71a21eaf4795fa6f0428abb9a8084dd2f48a4996453f2fd503`.
+- DyClaim 1.5.0: existing ClaimManager API created 50 chunk claims. Ownership limit 100, update checker disabled; other shipped protection/message defaults retained (no claim message, visitor ban or trust was set). bStats was disabled for every plugin on the test server so test runs do not appear in public statistics. The tested JAR is the 1.5.0 build, SHA-256 `1e33e2acf4a625021d6ee187fc04d05fb4e444663fb1e5fea96af9029322052a`.
 - GriefPrevention 16.18.3: DataStore.createClaim created 50 inclusive 16×16 rectangular player claims. Existing generated defaults retained.
 - ClaimChunk 0.0.25-FIX3: ChunkHandler.claimChunk created 50 owned chunks; getClaimed verified count 50. Generated default config/profile/feedback retained, including enabled permission checking. Version-update network requests were not inside the timed callEvent batches; default asynchronous update/metrics tasks were not disabled.
 - Towny 0.103.2.0: 50 owned residential TownBlocks inside one town, BenchOwner as resident/mayor and plot owner; visitor remained outside the town. TownyUniverse, Town, Resident and TownBlock APIs created/registered/saved the dataset. Default 16-block town block size and permission/feedback settings retained. World use of Towny was enabled; permissions were verified at all test points.
@@ -65,4 +62,4 @@ The tested versions were obtained from the official Modrinth project version API
 
 All 24 window values, raw reports, configurations, the test helper and the run order with JAR hashes are kept with the local benchmark files. Complete unfiltered window values are in measurements.csv and the chart data in summary.json. The 10 October 1.0.2 package remains available as [DyClaim-4-plugins-comparison.zip](https://github.com/DyPlugin/DyClaim/releases/download/v1.0.2/DyClaim-4-plugins-comparison.zip). Results from earlier runs are kept in their own folders and are not mixed.
 
-Tested JAR SHA-256: DyClaim-1.4.0.jar `c8deaf087eae4f71a21eaf4795fa6f0428abb9a8084dd2f48a4996453f2fd503`, GriefPrevention-16.18.3.jar `7c6d07a2fb7a90c29742c38b9af15846e9aa667407c265b968cfe23356b18140`, ClaimChunk-0.0.25-FIX3.jar `8419796c8d0e8924cf4c0f3e44a893194f1922326cef9fd4900aa74a15cf7086`, Towny-0.103.2.0.jar `c8d7d59984eaf2606fce4192e860f7f969f3384e5a51b26b97225efbbe747c70`, ClaimBench-expanded.jar `5624999badf5600129e10a5252bff07df0ff059793027b046cf0477b63c3a69f`.
+Tested JAR SHA-256: DyClaim-1.5.0.jar `1e33e2acf4a625021d6ee187fc04d05fb4e444663fb1e5fea96af9029322052a`, GriefPrevention-16.18.3.jar `7c6d07a2fb7a90c29742c38b9af15846e9aa667407c265b968cfe23356b18140`, ClaimChunk-0.0.25-FIX3.jar `8419796c8d0e8924cf4c0f3e44a893194f1922326cef9fd4900aa74a15cf7086`, Towny-0.103.2.0.jar `c8d7d59984eaf2606fce4192e860f7f969f3384e5a51b26b97225efbbe747c70`, ClaimBench-expanded.jar `5624999badf5600129e10a5252bff07df0ff059793027b046cf0477b63c3a69f`.

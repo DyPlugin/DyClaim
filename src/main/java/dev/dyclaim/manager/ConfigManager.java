@@ -65,6 +65,7 @@ public class ConfigManager {
         FileConfiguration config = loadValidated();
         this.effective = config;
         this.hot = HotSettings.of(config);
+        for (String name : unknownTypes(config)) plugin.getLogger().warning(name + " does not exist on this Minecraft version and is ignored.");
 
         this.prefix = config.getString("prefix", "&7[&eDy&6Claim&7]");
         this.lang = config.getString("lang", "auto");
@@ -129,6 +130,21 @@ public class ConfigManager {
         } catch (Exception ex) { throw new IllegalArgumentException("Invalid configuration; previous valid configuration retained: " + ex.getMessage(), ex); }
     }
 
+    private static final List<String> TYPE_LISTS=List.of("protection.type-lists.protect-blocks","protection.type-lists.open-blocks","protection.type-lists.protect-entities","protection.type-lists.open-entities",
+            "protection.mobs.remove-on-entry.excluded-types","protection.mobs.remove-on-entry.included-types");
+    /** Exact names in the type lists that this server does not have: newer types on an older server, or typing mistakes. */
+    static List<String> unknownTypes(FileConfiguration config) {
+        List<String> unknown=new ArrayList<>();
+        for(String key:TYPE_LISTS){
+            boolean blocks=key.endsWith("-blocks");
+            for(String raw:config.getStringList(key)){
+                String name=raw.trim().toUpperCase(java.util.Locale.ROOT).replace("MINECRAFT:","");if(name.contains("*"))continue;
+                boolean known=blocks?Material.getMaterial(name)!=null:java.util.Arrays.stream(EntityType.values()).anyMatch(type->dev.dyclaim.platform.core.TypeRules.Names.spellings(name).contains(type.name()));
+                if(!known)unknown.add(key+": "+name);
+            }
+        }
+        return unknown;
+    }
     public static void validate(FileConfiguration config) {
         for(String key:List.of("update-checker.check-interval-hours","update-checker.retry-minutes")) {
             long value=config.getLong(key,key.endsWith("hours")?6:10);
@@ -176,7 +192,14 @@ public class ConfigManager {
             double value=config.getDouble(key);if(!Double.isFinite(value)||value<0||value>4)throw new IllegalArgumentException(key);
         }
         if(!List.of("hostile","all-mobs","list").contains(config.getString("protection.mobs.remove-on-entry.entity-scope")))throw new IllegalArgumentException("entity-scope");
-        for(String key:List.of("excluded-types","included-types")) for(String type:config.getStringList("protection.mobs.remove-on-entry."+key))EntityType.valueOf(type);
+        if(config.getInt("claim-radius.maximum-radius",2)<1||config.getInt("claim-radius.maximum-radius",2)>5)throw new IllegalArgumentException("claim-radius.maximum-radius");
+        if(config.getInt("visitor-log.entries",10)<1||config.getInt("visitor-log.entries",10)>50)throw new IllegalArgumentException("visitor-log.entries");
+        for(String key:List.of("unstuck.warmup-seconds","unstuck.cooldown-seconds"))if(config.getLong(key)<0||config.getLong(key)>86400)throw new IllegalArgumentException(key);
+        // Names only have to look like type names: a type this Minecraft version does not know simply never matches.
+        for(String key:TYPE_LISTS){
+            if(config.contains(key)&&!config.isList(key))throw new IllegalArgumentException(key+" must be a list");
+            for(String type:config.getStringList(key))if(!dev.dyclaim.platform.core.TypeRules.Names.valid(type))throw new IllegalArgumentException(key+": "+type);
+        }
         if(!List.of("server-ban","claim-entry-ban").contains(config.getString("warnings.punishment.type")))throw new IllegalArgumentException("punishment.type");
         dev.dyclaim.util.Rules.expiry(config.getString("warnings.punishment.duration"),0,Long.MAX_VALUE,false);
         for(String key:config.getKeys(true)) {
